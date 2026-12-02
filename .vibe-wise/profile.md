@@ -21,7 +21,7 @@ Capability goal: Not specified
 ## Preferences
 Checkpoint frequency: Normal
 Question style: Open-ended
-Shared notes: Learner wants learning notes in a separate `learning/` folder (one file per topic, indexed in learning/README.md) so their teammate can read them. Keep them teammate-readable; no personal profile details there.
+Shared notes: Learner wants learning notes in a separate `learning/` folder (one file per topic, indexed in learning/README.md) so their teammate can read them. Keep them teammate-readable; no personal profile details there. Define all notation: keep learning/notation.md complete and define symbols in each note.
 Implementation style: Learner writes all code implementing the project's algorithms (graded work; workspace AGENTS.md). AI limited to concepts, hints, review of learner code, library docs, tooling.
 
 ## Strong Concepts

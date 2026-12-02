@@ -10,4 +10,4 @@ Each topic gets its own file. A file covers:
 
 ## Topics
 
-_None yet. Topics are added as they come up._
+- [notation.md](notation.md): definitions of every symbol used in the project
