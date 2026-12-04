@@ -11,3 +11,4 @@ Each topic gets its own file. A file covers:
 ## Topics
 
 - [notation.md](notation.md): definitions of every symbol used in the project
+- [resources.md](resources.md): reading for each part of the project (MIT OCW first, then CSE 5830 course files)
