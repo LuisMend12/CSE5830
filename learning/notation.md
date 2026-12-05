@@ -6,7 +6,7 @@ Every symbol used in the project README and these notes. New symbols get added h
 
 | Symbol | Meaning |
 |---|---|
-| $G = (V, E)$ | The citation graph. $V$ is the set of papers (nodes) and $E$ the set of citation links (edges). Cora has $\lvert V \rvert = 2708$ and $\lvert E \rvert = 5429$ undirected links. |
+| $G = (V, E)$ | The citation graph. $V$ is the set of papers (nodes) and $E$ the set of citation links (edges). Cora has $\lvert V \rvert = 2708$. The edge count depends on how you count: our PyG loader has 10,556 directed entries, which is **5278** unique undirected edges. The README and published papers report **5429**. Which one counts as "the original edge count" is an open decision (see [log.md](log.md)). |
 | $v, u, w$ | Nodes (papers). By convention $v$ is the node being updated, $u$ is one of its neighbors, and $w$ is a dummy index that runs over all of $v$'s neighbors inside a sum. |
 | $\mathcal{N}(v)$ | The observed neighbors of $v$: every node $u$ with an edge $(v,u)$ in the graph we train on. After edge injection, this includes the fake neighbors too. |
 | $\lvert \mathcal{N}(v) \rvert$ | The degree of $v$, i.e. how many observed neighbors it has. |
@@ -29,7 +29,7 @@ Every symbol used in the project README and these notes. New symbols get added h
 
 | Symbol | Meaning |
 |---|---|
-| $s(v,u)$ | Cosine similarity of the embeddings $z_v$ and $z_u$: $\dfrac{z_v^\top z_u}{\lVert z_v\rVert_2 \lVert z_u\rVert_2}$. It ranges from $-1$ to $1$; higher means more similar content. |
+| $s(v,u)$ | Cosine similarity of the embeddings $z_v$ and $z_u$: $\dfrac{z_v^\top z_u}{\lVert z_v\rVert_2 \lVert z_u\rVert_2}$. It ranges from $-1$ to $1$; higher means more similar content. It is undefined if $z_v$ or $z_u$ is the zero vector; how to handle that case is an open implementation detail. |
 | $z_v^\top z_u$ | Dot product of the two embeddings. |
 | $\lVert z \rVert_2$ | Euclidean (L2) length of a vector $z$. |
 | $\tau$ | Temperature ($\tau > 0$). Small $\tau$ makes the softmax concentrate weight on the most similar neighbors; large $\tau$ spreads it more evenly. |

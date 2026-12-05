@@ -29,13 +29,13 @@ These are background concepts. The design choices (architecture, loss, hyperpara
 **Class:** Lec 17 p. 26 (training loop) and the activation-function slides. **MIT:** 6.7960 Lec 1.
 
 ### 5. Geometry of the latent space
-**Concept.** A useful latent space is *continuous*: nearby points decode to similar inputs, so distance in $z$-space reflects similarity in content.
-**Why it matters here.** This is the property $s(v,u)$ relies on. If the latent space doesn't have it, cosine similarity can't tell real neighbors from fake ones.
+**Concept.** We *want* a latent space where nearby points correspond to similar inputs, so that distance in $z$-space reflects similarity in content. A plain autoencoder is only trained to reconstruct its input, so it doesn't guarantee this. It's an assumption we have to check.
+**Why it matters here.** This is the property $s(v,u)$ relies on. If our $Z$ doesn't have it, cosine similarity can't tell real neighbors from fake ones. Checking it is issue #5.
 **Class:** Lec 17 p. 28, pp. 41–43. **MIT:** 6.7960 Lec 15.
 
 ### 6. VAE (optional extension)
-**Concept.** A variational autoencoder makes $z$ random: the encoder outputs a distribution $q(z \mid x)$, and training maximizes the ELBO, which is the reconstruction term minus $\mathrm{KL}(q(z\mid x)\,\|\,p(z))$. The KL term pulls the latent space toward the prior and makes it smoother.
-**Why it matters here.** This is the README's "VAE extension". A smoother latent space could make the similarity scores more reliable.
+**Concept.** A variational autoencoder makes $z$ random: the encoder outputs a distribution $q(z \mid x)$, and training maximizes the ELBO, which is the reconstruction term minus $\mathrm{KL}(q(z\mid x)\,\|\,p(z))$. The KL term pulls each $q(z \mid x)$ toward the prior $p(z)$. The *intended* effect is a smoother, more organized latent space, but that isn't guaranteed.
+**Why it matters here.** This is the README's "VAE extension". If it does give a smoother latent space, the similarity scores could be more reliable. That would need to be checked, not assumed.
 **Class:** Lec 17 pp. 29–34. **MIT:** 6.7960 Lec 15.
 
 ---
@@ -62,11 +62,14 @@ These are background concepts. The design choices (architecture, loss, hyperpara
 ## Part 3: Weighted GCN (aggregation)
 
 ### 10. Message passing on graphs
-**Concept.** Nodes repeatedly send messages to their neighbors and combine the messages they receive. In belief propagation, the messages are local beliefs passed along edges until the whole graph is consistent.
-**Why it matters here.** A GCN layer is one round of message passing: node $v$ combines messages from $\mathcal{N}(v)$. We weight each message by $p(u \mid v)$.
+**Concept.** In message passing, nodes send messages to their neighbors and combine what they receive. Two versions matter here, and they work differently:
+- **Belief propagation (class):** messages are probability beliefs, computed from the model's factors. They're updated over and over until they stop changing (calibration), which gives the node marginals.
+- **GCN layer (our model):** each node takes a weighted combination of its neighbors' feature vectors, then applies a learned transformation. It's one fixed step per layer, with no iterating until it settles. The weights come from training on labels, not from probabilistic inference.
+
+**Why it matters here.** Our weighted GCN changes how node $v$ combines the messages from $\mathcal{N}(v)$: each message is weighted by $p(u \mid v)$. BP is the PGM idea closest to this, which helps explain the method in class terms, but our model is not running BP.
 **Class:** Lec 10 pp. 4–11 (clique-tree message passing); Lec 12 (BP and inference). **MIT:** 6.7960 Lec 5 (graphs); 6.438 (sum-product / BP).
 
 ### 11. Conditional random fields (related view)
 **Concept.** A CRF models labels $Y$ given known features $X$ as $p(Y \mid X)$ using factors on nodes and edges.
-**Why it matters here.** Node classification on Cora predicts labels $Y$ from features $X$ and the graph. That's the same setup a CRF handles, and it's useful for framing the project in PGM terms in the report.
+**Why it matters here.** Node classification on Cora predicts labels $Y$ from features $X$ and the graph. A CRF is a *related* PGM for that kind of task: it predicts labels from features using explicit node and edge factors. Our method is a GCN, not a CRF, but the comparison can help frame the project in PGM terms in the report.
 **Class:** Lec 6 (Markov networks & CRFs).
