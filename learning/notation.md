@@ -19,6 +19,10 @@ Every symbol used in the project README and these notes. New symbols get added h
 | $x_v$ | Feature vector of paper $v$: a binary bag-of-words vector of length 1433. Entry $i$ is 1 if word $i$ from the vocabulary appears in the paper. |
 | $f_\theta$ | The encoder half of the autoencoder, with learnable parameters $\theta$. It maps $x_v$ to a lower-dimensional vector. |
 | $z_v = f_\theta(x_v)$ | Embedding (latent code) of paper $v$. It depends only on $v$'s own features, not on the graph. |
+| $\hat{x}_v$ | The decoder's reconstruction of $x_v$ (its output when given $z_v$). |
+| $p(x \mid z)$ | The distribution over inputs that the decoder defines; the reconstruction loss is $-\log p(x_v \mid z_v)$. |
+| $q(z \mid x)$, $p(z)$ | (VAE only) The encoder's distribution over $z$ given $x$, and the prior over $z$. |
+| $\mathrm{KL}(q \,\|\, p)$ | Kullback–Leibler divergence: how far distribution $q$ is from $p$ (always $\ge 0$; 0 only when they are equal). |
 | $\theta$ | Autoencoder parameters. They are trained first and then **frozen** (kept fixed) while the GCN trains. |
 
 ## Neighbor weighting
@@ -32,6 +36,8 @@ Every symbol used in the project README and these notes. New symbols get added h
 | $\epsilon$ | Uniform mixing weight ($0 < \epsilon \le 1$). It gives each neighbor at least $\epsilon / \lvert\mathcal{N}(v)\rvert$ weight, so no observed neighbor is ignored completely. $\epsilon = 1$ gives plain uniform averaging. |
 | $p(u \mid v)$ | Weight that node $v$ gives to the message from neighbor $u$. For each $v$ these weights are $\ge 0$ and sum to 1 over $\mathcal{N}(v)$, so they form a probability distribution over $v$'s neighbors. |
 | $\exp(\cdot)$ | Exponential function, used in the softmax. |
+| $E(u)$ | Energy of neighbor $u$ in the Gibbs-distribution view: $E(u) = -s(v,u)/\tau$. Lower energy means higher weight. |
+| $\pi_k$ | Mixture weight of component $k$ (non-negative, summing to 1). In $p(u \mid v)$: $1-\epsilon$ (softmax part) and $\epsilon$ (uniform part). |
 
 ## Open notation
 
