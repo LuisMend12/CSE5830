@@ -1,0 +1,211 @@
+% Final presentation: CSE 5830, Dec 7/9 2026.
+% STRUCTURE-ONLY SKELETON. Slide titles, prompt questions, and placeholders only.
+% Per the syllabus ("AI tools should not be used to generate final output"),
+% all slide content is written by the team. Text marked [README] is copied from
+% our own README.md. Replace every orange \todo box.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{Madrid}
+\usecolortheme{default}
+\usepackage{amsmath,amssymb,booktabs,graphicx,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\graphicspath{{figures/}}
+\definecolor{navy}{HTML}{142B49}
+\definecolor{teal}{HTML}{007E87}
+\definecolor{todoorange}{HTML}{C75B12}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{frametitle}{bg=navy,fg=white}
+\setbeamercolor{title}{fg=navy}
+\setbeamercolor{block title}{bg=navy,fg=white}
+\setbeamercolor{block body}{bg=navy!5,fg=black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+% Speaker notes hidden by default. Notes-only PDF:
+%   pdflatex -jobname=final_notes "\def\shownotes{1}\input{final_slides}"
+\ifdefined\shownotes\setbeameroption{show only notes}\fi
+
+% Placeholder box: prompt questions for us to answer on this slide.
+\newcommand{\todo}[1]{%
+  \begin{beamercolorbox}[wd=\linewidth,sep=6pt,rounded=true]{todo}%
+  \small\textcolor{todoorange}{\textbf{TODO:}} #1%
+  \end{beamercolorbox}\vspace{4pt}}
+\setbeamercolor{todo}{bg=todoorange!10,fg=black}
+% Figure placeholder.
+\newcommand{\figplaceholder}[2]{%
+  \begin{center}\fbox{\parbox[c][#1][c]{0.8\linewidth}{\centering\small\color{gray}FIGURE: #2}}\end{center}}
+
+\title[Probabilistic Neighbor Weighting for Robust GCNs]{Probabilistic Neighbor Weighting for Robust Graph Convolutional Networks}
+\author{Luis Mendez \and Laurin Daniel Sauter}
+\institute{CSE 5830 Probabilistic Graphical Models\\University of Connecticut}
+\date{December 2026}
+
+\begin{document}
+
+% 1 ---------------------------------------------------------------------------
+\begin{frame}[plain]
+  \titlepage
+  \note[item]{TODO: talk length per team (not stated in syllabus, ask instructor). Plan about 1 min per slide.}
+  \note[item]{TODO: who presents which slides.}
+\end{frame}
+
+% 2 ---------------------------------------------------------------------------
+\section{Motivation}
+\begin{frame}{Motivation: Why Do Fake Edges Hurt a GCN?}
+  \todo{In 2--3 bullets: what does a GCN assume about every edge? What happens to node $v$'s representation when a spurious neighbor is aggregated? Where could fake/noisy edges come from in real graphs?}
+  \figplaceholder{3.2cm}{toy graph: node $v$ with real neighbors and one injected neighbor (our own drawing)}
+\end{frame}
+
+% 3 ---------------------------------------------------------------------------
+\begin{frame}{Research Question}
+  \begin{block}{[README]}
+    Can autoencoder-guided probabilistic neighbor weighting improve the robustness of a GCN to artificially introduced edges?
+  \end{block}
+  \todo{One sentence: our hypothesis, i.e. what result would answer ``yes''? (Make it measurable: which metric, compared to what?)}
+\end{frame}
+
+% 4 ---------------------------------------------------------------------------
+\section{Background}
+\begin{frame}{Background: GCN Neighborhood Aggregation}
+  \todo{Write the standard GCN layer update (Kipf \& Welling, 2017) in our notation ($v$, $\mathcal{N}(v)$, self-loop). Point out which term treats every observed edge as equally reliable.}
+  \todo{Related work: 2--3 robust-GNN papers from our proposal; one line each on how they differ from us.}
+\end{frame}
+
+% 5 ---------------------------------------------------------------------------
+\begin{frame}{The Probabilistic Model}
+  \small The syllabus requires the project to state the probabilistic model and the inference problem.
+  \todo{Observed random variables: which? (features $x_v$, observed edges, training labels, \dots)}
+  \todo{Hidden / latent variables: which? (e.g.\ $z_v$? whether an edge is real or injected? test labels?)}
+  \todo{What is $p(u \mid v)$ a distribution \emph{over}, and what does it represent? Which inference problem are we solving, and is it exact, approximate, or a point estimate?}
+  \note[item]{Link to class: Gibbs distribution (Lec 10, Lec 16 p.13) and mixtures (Lec 16 pp.4--6). See learning/concepts.md \S8--9.}
+\end{frame}
+
+% 6 ---------------------------------------------------------------------------
+\section{Method}
+\begin{frame}{Method Overview}
+  \begin{center}
+  \begin{tikzpicture}[node distance=0.55cm, box/.style={draw, rounded corners, fill=navy!8, minimum height=0.9cm, align=center, font=\small}, >=Stealth]
+    \node[box] (x) {Features\\$x_v$};
+    \node[box, right=of x] (ae) {(1) Autoencoder\\$z_v = f_\theta(x_v)$};
+    \node[box, right=of ae] (s) {(2) Scores\\$s(v,u)$};
+    \node[box, right=of s] (p) {(3) Weights\\$p(u \mid v)$};
+    \node[box, right=of p] (g) {(4) Weighted\\GCN};
+    \draw[->] (x) -- (ae); \draw[->] (ae) -- (s); \draw[->] (s) -- (p); \draw[->] (p) -- (g);
+  \end{tikzpicture}
+  \end{center}
+  \small Pipeline structure from [README] Method steps 1--4.
+  \todo{One sentence per box, in our own words: what goes in, what comes out, what is frozen vs trained.}
+\end{frame}
+
+% 7 ---------------------------------------------------------------------------
+\begin{frame}{Step 1: Autoencoder}
+  \todo{Our design choices and \emph{why}: latent size $d$, layers, reconstruction loss for sparse binary $x_v$, training nodes, stopping rule (issues \#3, \#4).}
+  \todo{Why does the AE see only features and not the graph? Why freeze it before GCN training?}
+  \figplaceholder{2.2cm}{training loss curve (from our run)}
+\end{frame}
+
+% 8 ---------------------------------------------------------------------------
+\begin{frame}{Steps 2--3: Probabilistic Neighbor Weights}
+  \small [README]
+  \[
+    s(v,u) = \frac{z_v^\top z_u}{\lVert z_v\rVert_2\,\lVert z_u\rVert_2},
+    \qquad
+    p(u \mid v) = (1-\epsilon)\,\frac{\exp\!\big(s(v,u)/\tau\big)}{\sum_{w \in \mathcal{N}(v)} \exp\!\big(s(v,w)/\tau\big)} + \frac{\epsilon}{\lvert \mathcal{N}(v)\rvert}
+  \]
+  \todo{Explain in our words: what $\tau$ does (small vs large), and why $\epsilon > 0$ matters. Connect to class: softmax = Gibbs distribution, $\epsilon$-term = two-component mixture.}
+  \todo{What happens at the extremes: $\epsilon = 1$? $\tau \to \infty$? $\tau \to 0$?}
+\end{frame}
+
+% 9 ---------------------------------------------------------------------------
+\begin{frame}{Step 4: Weighted GCN}
+  \todo{Our layer update with $p(u \mid v)$ replacing the uniform/degree weights; how the self-loop is handled separately [README step 4].}
+  \todo{What is the ``importance correction'' and what does the ablation remove? (Still undefined. Decide before the talk.)}
+\end{frame}
+
+% 10 --------------------------------------------------------------------------
+\section{Experiments}
+\begin{frame}{Experimental Setup}
+  \small [README]
+  \begin{itemize}
+    \item Cora: 2,708 papers, 1,433 binary features, 7 classes; public split 140 / 500 / 1,000
+    \item Injected random non-edges at 0\%, 10\%, 20\%, 40\% of the original edge count (no duplicates, no self-loops)
+    \item Models: standard GCN; AE-guided weighted GCN; ablation without importance correction
+  \end{itemize}
+  \todo{Edge-count convention we chose (5,278 unique undirected vs 5,429 reported) and why. Number of seeds. Hyperparameters ($\tau$, $\epsilon$, GCN size) and how we picked them (validation set?).}
+\end{frame}
+
+% 11 --------------------------------------------------------------------------
+\section{Results}
+\begin{frame}{Results: Accuracy Under Injected Edges}
+  \figplaceholder{3.6cm}{test accuracy vs injection rate (0/10/20/40\%), one line per model, error bars over seeds}
+  \todo{One takeaway sentence, written after we have the numbers.}
+\end{frame}
+
+% 12 --------------------------------------------------------------------------
+\begin{frame}{Results: Accuracy Drop Relative to Clean}
+  \begin{center}\small
+  \begin{tabular}{lcccc}
+    \toprule
+    Model & 0\% & 10\% & 20\% & 40\% \\
+    \midrule
+    GCN & -- & -- & -- & -- \\
+    AE-weighted GCN & -- & -- & -- & -- \\
+    Ablation & -- & -- & -- & -- \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \todo{Fill from our runs (mean $\pm$ std over seeds). Also training/inference time if we measure it.}
+\end{frame}
+
+% 13 --------------------------------------------------------------------------
+\begin{frame}{Analysis: Do the Weights Down-Weight Injected Edges?}
+  \figplaceholder{3.2cm}{distribution of $p(u \mid v)$ (or $s(v,u)$) on clean vs injected edges}
+  \todo{What does the figure show? Does the AE similarity actually separate clean from injected edges (issue \#5)?}
+\end{frame}
+
+% 14 --------------------------------------------------------------------------
+\begin{frame}{Ablations: $\tau$ and $\epsilon$}
+  \figplaceholder{3.0cm}{accuracy at a fixed injection rate vs $\tau$ and vs $\epsilon$}
+  \todo{What did changing $\tau$ / $\epsilon$ do, and does it match the intuition on the weights slide?}
+\end{frame}
+
+% 15 --------------------------------------------------------------------------
+\begin{frame}{Status (Use if Experiments Are Incomplete)}
+  \todo{What is implemented and verified, what is preliminary, what remains before the Dec 16 report. Delete this slide if everything is done.}
+\end{frame}
+
+% 16 --------------------------------------------------------------------------
+\section{Conclusion}
+\begin{frame}{Limitations and Future Work}
+  \todo{Limitations: random injection vs adversarial edges, one dataset, AE trained on features only, \dots (our assessment).}
+  \todo{Future work from [README]: VAE instead of AE, CiteSeer.}
+\end{frame}
+
+% 17 --------------------------------------------------------------------------
+\begin{frame}{Conclusion}
+  \todo{2--3 takeaways that answer the research question on slide 3.}
+  \vfill\centering\Large Questions?
+\end{frame}
+
+% 18 --------------------------------------------------------------------------
+\begin{frame}{References}
+  \small
+  \begin{itemize}
+    \item T.~N.~Kipf and M.~Welling. Semi-supervised classification with graph convolutional networks. \emph{ICLR}, 2017.
+  \end{itemize}
+  \todo{Add the papers we cite (proposal literature survey, dataset source).}
+\end{frame}
+
+% Backup ----------------------------------------------------------------------
+\appendix
+\begin{frame}{Backup: Notation}
+  \todo{Optional: key symbols for Q\&A (see learning/notation.md).}
+\end{frame}
+
+\begin{frame}{Backup: AI Use}
+  \todo{Our 2--3 sentence AI-use acknowledgment, per the syllabus: which tool, what prompts, how the material was used. Written by us; must be accurate.}
+\end{frame}
+
+\end{document}

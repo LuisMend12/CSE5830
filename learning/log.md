@@ -6,6 +6,10 @@ What has been done on the project, newest first. Each entry records what was don
 
 ---
 
+## 2026-12-05
+
+- 🔄 **Final presentation (Dec 7/9):** structure-only Beamer skeleton in [`presentation/final_slides.tex`](../presentation/final_slides.tex), with 18 slides plus 2 backup slides. The orange TODO boxes hold the prompts for the content we write; the syllabus doesn't allow AI to write final output. It still needs results, since `src/` is empty.
+
 ## 2026-12-04
 
 - ✅ Reviewed the notes with Codex and fixed 8 wording/accuracy issues: edge-count conventions, latent-space geometry stated as an assumption, VAE smoothness as intended effect, BP vs GCN distinction, CRF as related model, cosine zero-vector case, README decisions wording. Codex's "garbled characters" finding was a false positive (files are valid UTF-8).
