@@ -8,6 +8,7 @@ What has been done on the project, newest first. Each entry records what was don
 
 ## 2026-12-04
 
+- ✅ Split the autoencoder work into 4 parts ([autoencoder-plan.md](autoencoder-plan.md)) and opened GitHub issues #2 (data loader), #3 (model and loss), #4 (training and freezing), #5 (embedding check). They're unassigned; pick one up by assigning yourself.
 - ✅ Added [concepts.md](concepts.md): the CSE 5830 concepts each part of the project needs (lecture pages + MIT readings).
 - ✅ Added [resources.md](resources.md): MIT OCW readings first, then course files.
 - 🔄 **Autoencoder design** (Luis): working out the encoder/decoder, the size of $z_v$, the reconstruction loss, which nodes to train on, and when to stop. Nothing is written in `src/` yet.
@@ -28,7 +29,7 @@ What has been done on the project, newest first. Each entry records what was don
 
 | Decision | Status | Notes |
 |---|---|---|
-| Autoencoder design | 🔄 Luis working on it | See concepts.md Part 1 |
+| Autoencoder design | 🔄 split into issues #2–#5 | Each issue lists its own open decisions |
 | Edge count baseline (5278 vs 5429) | ⏳ | Affects how many fake edges each rate adds |
 | What "importance correction" means (ablation) | ⏳ | Not defined in the README |
 | Autoencoder vs. VAE | ⏳ | VAE listed as an extension |
