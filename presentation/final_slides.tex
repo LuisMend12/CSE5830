@@ -3,6 +3,9 @@
 % Per the syllabus ("AI tools should not be used to generate final output"),
 % all slide content is written by the team. Text marked [README] is copied from
 % our own README.md. Replace every orange \todo box.
+% [code] = facts read from our implementation (Laurin, commits fb22f57 / 9531cc4).
+% [run]  = numbers/figures from our run on nitro (GPU, 5 seeds, trained from scratch
+%          2026-12-07); CSVs + log in results/server_2026-12-07/.
 \documentclass[aspectratio=169,11pt]{beamer}
 \usetheme{Madrid}
 \usecolortheme{default}
@@ -128,41 +131,58 @@
 \section{Experiments}
 \begin{frame}{Experimental Setup}
   \small [README]
-  \begin{itemize}
+  \begin{itemize}\footnotesize
     \item Cora: 2,708 papers, 1,433 binary features, 7 classes; public split 140 / 500 / 1,000
     \item Injected random non-edges at 0\%, 10\%, 20\%, 40\% of the original edge count (no duplicates, no self-loops)
     \item Models: standard GCN; AE-guided weighted GCN; ablation without importance correction
   \end{itemize}
-  \todo{Edge-count convention we chose (5,278 unique undirected vs 5,429 reported) and why. Number of seeds. Hyperparameters ($\tau$, $\epsilon$, GCN size) and how we picked them (validation set?).}
+  \small [code] What we actually ran:
+  \begin{itemize}\footnotesize
+    \item Stratified 60/20/20 split (seed 42), \emph{not} the public split above; 5,278 undirected edges as base (README: 5,429)
+    \item Injection rates 0--100\% in steps of 10\% (\emph{not} only the README's 0/10/20/40\%)
+    \item VAE (1433$\to$256$\to$64, MSE + KL), trained on training-node features; frozen mean $\mu$ used as $z_v$
+    \item Similarity $\exp(-d^2/2\sigma^2)$ on Euclidean distance (not cosine); $\tau = 0.5$, $\epsilon = 0.1$
+    \item 2-layer GCNs, hidden 64, Adam (lr 0.01, wd $5\times10^{-4}$), early stop on val.\ accuracy; 5 seeds
+  \end{itemize}
+  \todo{Why these choices, and why they differ from the README? Ablation not run yet.}
 \end{frame}
 
 % 11 --------------------------------------------------------------------------
 \section{Results}
 \begin{frame}{Results: Accuracy Under Injected Edges}
-  \figplaceholder{3.6cm}{test accuracy vs injection rate (0/10/20/40\%), one line per model, error bars over seeds}
-  \todo{One takeaway sentence, written after we have the numbers.}
+  \centering\includegraphics[width=0.92\linewidth]{accuracy_vs_rate.pdf}\\[-2pt]
+  {\scriptsize [run] Mean $\pm$ std over 5 seeds; 60/20/20 split.}
+  \todo{One takeaway sentence in our words.}
 \end{frame}
 
 % 12 --------------------------------------------------------------------------
-\begin{frame}{Results: Accuracy Drop Relative to Clean}
+\begin{frame}{Results: Test Accuracy and Drop Relative to Clean}
   \begin{center}\small
   \begin{tabular}{lcccc}
     \toprule
     Model & 0\% & 10\% & 20\% & 40\% \\
     \midrule
-    GCN & -- & -- & -- & -- \\
-    AE-weighted GCN & -- & -- & -- & -- \\
-    Ablation & -- & -- & -- & -- \\
+    GCN & 88.8 $\pm$ 0.5 & 87.7 $\pm$ 1.1 & 86.6 $\pm$ 1.2 & 83.5 $\pm$ 1.5 \\
+    AE-weighted GCN & 88.6 $\pm$ 0.6 & 86.9 $\pm$ 0.6 & 86.0 $\pm$ 0.9 & 84.4 $\pm$ 1.1 \\
+    Ablation & \multicolumn{4}{c}{not run yet} \\
+    \midrule
+    \multicolumn{5}{l}{\footnotesize Drop vs.\ clean (pp): GCN 0 / 1.1 / 2.2 / 5.3 \quad Weighted 0 / 1.8 / 2.6 / 4.2} \\
+    \multicolumn{5}{l}{\footnotesize At 100\%: GCN 78.5 $\pm$ 1.0 (drop 10.4) \quad Weighted 82.3 $\pm$ 1.3 (drop 6.3)} \\
     \bottomrule
   \end{tabular}
   \end{center}
-  \todo{Fill from our runs (mean $\pm$ std over seeds). Also training/inference time if we measure it.}
+  {\scriptsize [run] Test accuracy (\%), mean $\pm$ std over 5 seeds, 60/20/20 split.}
+  \todo{What do we conclude, given the overlapping std at low rates? Training/inference time not measured.}
 \end{frame}
 
 % 13 --------------------------------------------------------------------------
 \begin{frame}{Analysis: Do the Weights Down-Weight Injected Edges?}
-  \figplaceholder{3.2cm}{distribution of $p(u \mid v)$ (or $s(v,u)$) on clean vs injected edges}
-  \todo{What does the figure show? Does the AE similarity actually separate clean from injected edges (issue \#5)?}
+  \begin{columns}
+    \column{0.5\linewidth}\centering\includegraphics[width=\linewidth]{similarity_hist_r0.4.pdf}
+    \column{0.5\linewidth}\centering\includegraphics[width=\linewidth]{weight_hist_r0.4.pdf}
+  \end{columns}
+  {\scriptsize [run] 40\% injection, seed 1. Left: RBF similarity $\exp(-d^2/2\sigma^2)$ (not cosine); right: final weight $p(u \mid v)$. Blue = real, red = injected.}
+  \todo{What does the figure show? Does the similarity actually separate clean from injected edges (issue \#5)?}
 \end{frame}
 
 % 14 --------------------------------------------------------------------------

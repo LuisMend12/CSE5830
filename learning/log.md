@@ -8,6 +8,32 @@ What has been done on the project, newest first. Each entry records what was don
 
 ## 2026-12-07
 
+- ✅ **First results** (Laurin's code, unchanged; trained from scratch on nitro GPU 2; 5 seeds × 11 rates). Copies are in `results/server_2026-12-07/` (summary, degradation and raw CSVs + run log); `results/` is not committed. Test accuracy (%), mean ± std:
+
+  | Rate | 0% | 10% | 20% | 40% | 100% |
+  |---|---|---|---|---|---|
+  | Standard GCN | 88.8 ± 0.5 | 87.7 ± 1.1 | 86.6 ± 1.2 | 83.5 ± 1.5 | 78.5 ± 1.0 |
+  | Weighted GCN | 88.6 ± 0.6 | 86.9 ± 0.6 | 86.0 ± 0.9 | 84.4 ± 1.1 | 82.3 ± 1.3 |
+
+  - Below about 30% the two curves overlap within one std; at 40% and above the weighted model is ahead.
+  - Similarity histograms show real and injected edges overlap heavily.
+  - The VAE KL term falls to about 0.035 by epoch 200, a possible sign of posterior collapse.
+  - All caveats in the review notes below still apply: architecture differs, 60/20/20 split.
+- ⚠️ **Codex review of code, results and slides** (findings checked by Luis + Claude against the CSVs and run log):
+  - **The weights don't down-weight fake edges.** At every rate, injected edges get a slightly *higher* mean weight than real edges (40%: 0.19 vs 0.18). Their RBF similarity is only a little lower (0.59 vs 0.62). Source: `run.log`, "Mean real/fake weight" lines.
+  - **Paired by seed** (same seed = same injected edges for both models), weighted − standard in pp, with seeds where weighted wins:
+
+    | Rate | 0% | 10% | 20% | 30% | 40% | 50% | 70% | 90% | 100% |
+    |---|---|---|---|---|---|---|---|---|---|
+    | Mean diff | −0.2 | −0.8 | −0.6 | +0.8 | +0.9 | +2.0 | +2.9 | +3.6 | +3.9 |
+    | Weighted wins | 3/5 | 1/5 | 1/5 | 4/5 | 4/5 | 5/5 | 5/5 | 5/5 | 5/5 |
+
+    The weighted model is ahead in every seed at 50, 70, 90 and 100%. Below 50% the difference is within seed noise, and the 0% "cost" is noise. Both curves are non-monotone between 50% and 80%, and weighted std is high there (about 2 pp).
+  - Because the weights don't separate real from fake edges, the gain at high rates may come from the **architecture difference** (separate self/neighbor maps), not from $p(u \mid v)$. This is not yet tested; a same-layer ε=1 control would test it.
+  - σ depends on the injected edges (confirmed). The VAE KL ends at 0.035–0.055 in every seed: a risk of posterior collapse, not proof. No test leakage into the VAE (it is fit on training nodes only).
+  - Slide fixes applied: the table slide is retitled "Test Accuracy and Drop Relative to Clean"; the caption now says RBF similarity, not cosine; the setup slide flags the rate and edge-count differences from the README; and an interpretation hint written by Claude was removed from a TODO box. Codex's claim that the table didn't match the CSV was wrong (83.54 → 83.5, 84.43 → 84.4).
+- ✅ Slides updated: setup facts tagged `[code]`, results figure, results table, and the similarity/weight histograms tagged `[run]`. The interpretation TODOs are still ours to write.
+
 - ✅ **First full implementation (Laurin)** in commits `fb22f57` (Dec 5) and `9531cc4` (Dec 7). Run it with `python main.py`. The code lives in `models/`, `utils/`, and `experiments/`, not the `src/`/`scripts/` layout from the plan.
 
   | Part | File | What it does |
