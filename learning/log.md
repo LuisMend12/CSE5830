@@ -19,6 +19,7 @@ What has been done on the project, newest first. Each entry records what was don
   - Similarity histograms show real and injected edges overlap heavily.
   - The VAE KL term falls to about 0.035 by epoch 200, a possible sign of posterior collapse.
   - All caveats in the review notes below still apply: architecture differs, 60/20/20 split.
+- ✅ Second Codex slide review: all table numbers, drops and paired differences verified against the CSVs. Fixed 2 issues: the weights slide now labels the cosine formula as the README plan and shows the RBF similarity the code actually uses; the setup slide notes that τ and ε were fixed (0.5 / 0.1), not tuned on validation as the README plans.
 - ⚠️ **ε = 1 control run** (Luis, with Claude; nitro GPU, 5 seeds × 11 rates, trained from scratch). This is Laurin's `run_experiments` unchanged, called with `epsilon=1.0`, so the same weighted layer uses uniform weights $1/\lvert\mathcal{N}(v)\rvert$ and the VAE has no effect on aggregation. Launcher and results are in `results/server_2026-12-07_eps1/` (not committed). The standard GCN numbers match the first run exactly, so the same seed gives the same splits and injected edges.
 
   | Test acc. (%) | 0% | 10% | 20% | 40% | 60% | 80% | 100% |

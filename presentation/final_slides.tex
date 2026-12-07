@@ -111,12 +111,13 @@
 
 % 8 ---------------------------------------------------------------------------
 \begin{frame}{Steps 2--3: Probabilistic Neighbor Weights}
-  \small [README]
+  \small [README] plan:
   \[
     s(v,u) = \frac{z_v^\top z_u}{\lVert z_v\rVert_2\,\lVert z_u\rVert_2},
     \qquad
     p(u \mid v) = (1-\epsilon)\,\frac{\exp\!\big(s(v,u)/\tau\big)}{\sum_{w \in \mathcal{N}(v)} \exp\!\big(s(v,w)/\tau\big)} + \frac{\epsilon}{\lvert \mathcal{N}(v)\rvert}
   \]
+  {\footnotesize [code] What we ran: $s(v,u) = \exp\!\big(-\lVert z_v - z_u\rVert_2^2 / 2\sigma^2\big)$ (RBF, \emph{not} cosine), $\sigma$ = mean $\lVert z_v - z_u\rVert_2$ over the current edges (injected ones included); same $p(u \mid v)$ with $\tau = 0.5$, $\epsilon = 0.1$.\par}
   \todo{Explain in our words: what $\tau$ does (small vs large), and why $\epsilon > 0$ matters. Connect to class: softmax = Gibbs distribution, $\epsilon$-term = two-component mixture.}
   \todo{What happens at the extremes: $\epsilon = 1$? $\tau \to \infty$? $\tau \to 0$?}
 \end{frame}
@@ -141,7 +142,7 @@
     \item Stratified 60/20/20 split (seed 42), \emph{not} the public split above; 5,278 undirected edges as base (README: 5,429)
     \item Injection rates 0--100\% in steps of 10\% (\emph{not} only the README's 0/10/20/40\%)
     \item VAE (1433$\to$256$\to$64, MSE + KL), trained on training-node features; frozen mean $\mu$ used as $z_v$
-    \item Similarity $\exp(-d^2/2\sigma^2)$ on Euclidean distance (not cosine); $\tau = 0.5$, $\epsilon = 0.1$
+    \item Similarity $\exp(-d^2/2\sigma^2)$ on Euclidean distance (not cosine); $\tau = 0.5$, $\epsilon = 0.1$ fixed, \emph{not} tuned on validation (README plan)
     \item 2-layer GCNs, hidden 64, Adam (lr 0.01, wd $5\times10^{-4}$), early stop on val.\ accuracy; 5 seeds
   \end{itemize}
   \todo{Why these choices, and why they differ from the README? Ablation not run yet.}
