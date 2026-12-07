@@ -19,6 +19,20 @@ What has been done on the project, newest first. Each entry records what was don
   - Similarity histograms show real and injected edges overlap heavily.
   - The VAE KL term falls to about 0.035 by epoch 200, a possible sign of posterior collapse.
   - All caveats in the review notes below still apply: architecture differs, 60/20/20 split.
+- ⚠️ **ε = 1 control run** (Luis, with Claude; nitro GPU, 5 seeds × 11 rates, trained from scratch). This is Laurin's `run_experiments` unchanged, called with `epsilon=1.0`, so the same weighted layer uses uniform weights $1/\lvert\mathcal{N}(v)\rvert$ and the VAE has no effect on aggregation. Launcher and results are in `results/server_2026-12-07_eps1/` (not committed). The standard GCN numbers match the first run exactly, so the same seed gives the same splits and injected edges.
+
+  | Test acc. (%) | 0% | 10% | 20% | 40% | 60% | 80% | 100% |
+  |---|---|---|---|---|---|---|---|
+  | Standard GCN | 88.8 | 87.7 | 86.6 | 83.5 | 81.8 | 80.2 | 78.5 |
+  | Same layer, ε = 1 (control) | 88.4 | 86.9 | 86.6 | 85.1 | 84.1 | 82.3 | 81.5 |
+  | Same layer, ε = 0.1 (VAE-weighted) | 88.6 | 86.9 | 86.0 | 84.4 | 83.1 | 83.5 | 82.3 |
+  | ε = 0.1 − ε = 1, paired (pp) | +0.3 | 0.0 | −0.6 | −0.6 | −1.0 | +1.2 | +0.8 |
+  | Seeds where ε = 0.1 wins | 3/5 | 2/5 | 1/5 | 1/5 | 2/5 | 4/5 | 4/5 |
+
+  - **The robustness gain over the standard GCN comes mostly from the layer architecture.** Even with uniform weights, the layer is +1.5 pp ahead at 40% and +3.1 pp at 100%.
+  - **The VAE-based weighting adds no consistent effect.** The difference changes sign across rates and is within about one std. This matches the finding that the weights don't separate injected edges from real ones.
+  - Possible mechanism (not tested): separate self/neighbor weight matrices and no neighbor normalization may let the model rely more on a node's own features.
+  - Slides updated: the results figure now has 3 curves, and the table has the control row and a 100% column.
 - ⚠️ **Codex review of code, results and slides** (findings checked by Luis + Claude against the CSVs and run log):
   - **The weights don't down-weight fake edges.** At every rate, injected edges get a slightly *higher* mean weight than real edges (40%: 0.19 vs 0.18). Their RBF similarity is only a little lower (0.59 vs 0.62). Source: `run.log`, "Mean real/fake weight" lines.
   - **Paired by seed** (same seed = same injected edges for both models), weighted − standard in pp, with seeds where weighted wins:

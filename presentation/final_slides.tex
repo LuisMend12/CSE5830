@@ -150,29 +150,31 @@
 % 11 --------------------------------------------------------------------------
 \section{Results}
 \begin{frame}{Results: Accuracy Under Injected Edges}
-  \centering\includegraphics[width=0.92\linewidth]{accuracy_vs_rate.pdf}\\[-2pt]
-  {\scriptsize [run] Mean $\pm$ std over 5 seeds; 60/20/20 split.}
+  \centering\includegraphics[width=0.86\linewidth]{accuracy_vs_rate.pdf}\\[-2pt]
+  {\scriptsize [run] Mean $\pm$ std over 5 seeds; 60/20/20 split. Control: same weighted layer with $\epsilon = 1$ (uniform $1/\lvert\mathcal{N}(v)\rvert$, no VAE weighting).}
   \todo{One takeaway sentence in our words.}
 \end{frame}
 
 % 12 --------------------------------------------------------------------------
 \begin{frame}{Results: Test Accuracy and Drop Relative to Clean}
   \begin{center}\small
-  \begin{tabular}{lcccc}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{lccccc}
     \toprule
-    Model & 0\% & 10\% & 20\% & 40\% \\
+    Model & 0\% & 10\% & 20\% & 40\% & 100\% \\
     \midrule
-    GCN & 88.8 $\pm$ 0.5 & 87.7 $\pm$ 1.1 & 86.6 $\pm$ 1.2 & 83.5 $\pm$ 1.5 \\
-    AE-weighted GCN & 88.6 $\pm$ 0.6 & 86.9 $\pm$ 0.6 & 86.0 $\pm$ 0.9 & 84.4 $\pm$ 1.1 \\
-    Ablation & \multicolumn{4}{c}{not run yet} \\
+    Standard GCN & 88.8 $\pm$ 0.5 & 87.7 $\pm$ 1.1 & 86.6 $\pm$ 1.2 & 83.5 $\pm$ 1.5 & 78.5 $\pm$ 1.0 \\
+    Same layer, $\epsilon = 1$ (control) & 88.4 $\pm$ 0.7 & 86.9 $\pm$ 0.7 & 86.6 $\pm$ 1.2 & 85.1 $\pm$ 1.5 & 81.5 $\pm$ 0.4 \\
+    Same layer, $\epsilon = 0.1$ (VAE-weighted) & 88.6 $\pm$ 0.6 & 86.9 $\pm$ 0.6 & 86.0 $\pm$ 0.9 & 84.4 $\pm$ 1.1 & 82.3 $\pm$ 1.3 \\
+    Ablation (importance corr.) & \multicolumn{5}{c}{not run yet} \\
     \midrule
-    \multicolumn{5}{l}{\footnotesize Drop vs.\ clean (pp): GCN 0 / 1.1 / 2.2 / 5.3 \quad Weighted 0 / 1.8 / 2.6 / 4.2} \\
-    \multicolumn{5}{l}{\footnotesize At 100\%: GCN 78.5 $\pm$ 1.0 (drop 10.4) \quad Weighted 82.3 $\pm$ 1.3 (drop 6.3)} \\
+    \multicolumn{6}{l}{\footnotesize Drop vs.\ clean (pp), 10/20/40/100\%: \ Standard 1.1 / 2.2 / 5.3 / 10.4 \quad $\epsilon{=}1$ 1.5 / 1.8 / 3.3 / 6.9 \quad $\epsilon{=}0.1$ 1.8 / 2.6 / 4.2 / 6.3} \\
+    \multicolumn{6}{l}{\footnotesize Paired by seed, $\epsilon{=}0.1$ minus $\epsilon{=}1$ (pp): $+0.3$ / $0.0$ / $-0.6$ / $-0.6$ / $+0.8$ at 0/10/20/40/100\%} \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
   \end{center}
-  {\scriptsize [run] Test accuracy (\%), mean $\pm$ std over 5 seeds, 60/20/20 split.}
-  \todo{What do we conclude, given the overlapping std at low rates? Training/inference time not measured.}
+  {\scriptsize [run] Test accuracy (\%), mean $\pm$ std over 5 seeds, 60/20/20 split. Same seed $\Rightarrow$ same injected edges for every model.}
+  \todo{What do we conclude from these rows? Training/inference time not measured.}
 \end{frame}
 
 % 13 --------------------------------------------------------------------------
