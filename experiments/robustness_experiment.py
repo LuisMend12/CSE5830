@@ -17,7 +17,9 @@ from utils import (
     train_and_evaluate,
     summarize_results,
     calculate_accuracy_degradation,
-    plot_results
+    plot_results,
+    create_custom_split,
+    plot_edge_similarity
 )
 
 
@@ -61,7 +63,7 @@ def run_experiments(
 
     # Set default experiment configurations
     if edge_rates is None:
-        edge_rates = [0.0, 0.1, 0.2, 0.4]
+        edge_rates = [0.0, 0.1, 0.2, 0.4, 0.6, 0.8, 1]
 
     if seeds is None:
         seeds = [1, 2, 3, 4, 5]
@@ -82,12 +84,24 @@ def run_experiments(
 
     data = dataset[0].to(device)
 
+    data = create_custom_split(
+        data,
+        train_ratio=0.6,
+        val_ratio=0.2,
+        test_ratio=0.2,
+        seed=42
+    )
+
     num_features = dataset.num_features
     num_classes = dataset.num_classes
 
     print("Number of nodes:", data.num_nodes)
     print("Number of features:", num_features)
     print("Number of classes:", num_classes)
+
+    print("Training nodes:", data.train_mask.sum().item())
+    print("Validation nodes:", data.val_mask.sum().item())
+    print("Test nodes:", data.test_mask.sum().item())
 
     # Create output directory
     os.makedirs(results_dir, exist_ok=True)
@@ -106,20 +120,28 @@ def run_experiments(
         # Train the Variational Autoencoder
         print("\nTraining VAE...")
 
-        vae, embeddings = train_vae(
-            features=data.x,
+        # Select training node features only
+        train_features = data.x[data.train_mask]
+
+        vae, _ = train_vae(
+            features=train_features,
             latent_dim=latent_dim,
             epochs=vae_epochs
         )
 
-        # Move embeddings to the selected device
-        embeddings = embeddings.to(device)
-
-        # Freeze the pretrained VAE
+        # Freeze pretrained VAE
         vae.eval()
 
         for parameter in vae.parameters():
             parameter.requires_grad = False
+
+        # Generate embeddings for ALL nodes
+        with torch.no_grad():
+            mu, logvar = vae.encode(data.x)
+            embeddings = mu
+
+        # Move embeddings to the selected device
+        embeddings = embeddings.to(device)
 
         # Test different edge injection rates
         for edge_rate in edge_rates:
@@ -129,7 +151,7 @@ def run_experiments(
             )
 
             # Generate one noisy graph shared by both models
-            noisy_edge_index = inject_edges(
+            noisy_edge_index, edge_labels = inject_edges(
                 edge_index=data.edge_index,
                 num_nodes=data.num_nodes,
                 edge_rate=edge_rate,
@@ -137,6 +159,36 @@ def run_experiments(
             )
 
             noisy_edge_index = noisy_edge_index.to(device)
+
+            # -----------------------------------------
+            # Visualize VAE-guided edge similarities
+            # -----------------------------------------
+
+            # Visualize only the first seed to avoid
+            # generating redundant visualizations.
+
+            if seed == seeds[0]:
+            
+                visualization_dir = os.path.join(
+                    results_dir,
+                    "edge_visualizations",
+                    f"edge_rate_{edge_rate}"
+                )
+
+                plot_edge_similarity(
+                    embeddings=embeddings,
+                    edge_index=noisy_edge_index,
+                    edge_labels=edge_labels,
+                    tau=tau,
+                    epsilon=epsilon,
+                    save_dir=visualization_dir,
+                    title=(
+                        f"{dataset_name} | "
+                        f"Edge Injection Rate: {edge_rate}"
+                    ),
+                    max_nodes=300,
+                    seed=seed
+                )
 
             # -----------------------------------------
             # Standard GCN

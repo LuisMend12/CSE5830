@@ -53,46 +53,35 @@ def inject_edges(
     edge_rate,
     seed=42
 ):
-    """
-    Inject random false edges into an undirected graph.
-
-    The edge rate determines the number of additional
-    undirected edges relative to the original number
-    of undirected edges.
-
-    Args:
-        edge_index: Original graph connectivity.
-        num_nodes: Number of nodes in the graph.
-        edge_rate: Fraction of additional edges.
-        seed: Random seed for edge generation.
-
-    Returns:
-        Graph connectivity with injected edges.
-    """
-
-    # Prepare the original graph
+    # Prepare original graph
     edge_index = prepare_graph(edge_index)
 
     source, target = edge_index
 
     # Keep one representation of each undirected edge
     mask = source < target
-
     existing_edges = torch.stack(
         [source[mask], target[mask]]
     )
 
     num_original_edges = existing_edges.size(1)
 
-    # Determine the number of edges to inject
+    # Determine number of new edges
     num_new_edges = int(
         num_original_edges * edge_rate
     )
 
-    if num_new_edges == 0:
-        return edge_index
+    # Original edges: label 0
+    original_labels = torch.zeros(
+        edge_index.size(1),
+        dtype=torch.long,
+        device=edge_index.device
+    )
 
-    # Create adjacency matrix to identify existing edges
+    if num_new_edges == 0:
+        return edge_index, original_labels
+
+    # Create adjacency matrix
     adjacency = torch.zeros(
         (num_nodes, num_nodes),
         dtype=torch.bool,
@@ -104,7 +93,6 @@ def inject_edges(
         existing_edges[1]
     ] = True
 
-    # Generate all possible undirected node pairs
     candidates = torch.triu(
         torch.ones(
             (num_nodes, num_nodes),
@@ -114,20 +102,17 @@ def inject_edges(
         diagonal=1
     )
 
-    # Exclude existing edges
     candidates &= ~adjacency
 
     possible_edges = candidates.nonzero(
         as_tuple=False
     )
 
-    # Check whether enough candidate edges exist
     if num_new_edges > possible_edges.size(0):
         raise ValueError(
             "Not enough possible non-existing edges."
         )
 
-    # Randomly select candidate edges
     generator = torch.Generator()
     generator.manual_seed(seed)
 
@@ -138,16 +123,28 @@ def inject_edges(
 
     new_edges = possible_edges[permutation].t()
 
-    # Make the injected edges bidirectional
+    # Make injected edges bidirectional
     new_edges = torch.cat(
         [new_edges, new_edges.flip(0)],
         dim=1
     )
 
-    # Combine original and injected edges
+    # Fake edges: label 1
+    new_labels = torch.ones(
+        new_edges.size(1),
+        dtype=torch.long,
+        device=edge_index.device
+    )
+
+    # Combine edges and labels
     noisy_edge_index = torch.cat(
         [edge_index, new_edges],
         dim=1
     )
 
-    return noisy_edge_index
+    edge_labels = torch.cat(
+        [original_labels, new_labels],
+        dim=0
+    )
+
+    return noisy_edge_index, edge_labels

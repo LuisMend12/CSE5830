@@ -11,7 +11,7 @@ def main():
         dataset_name="Cora",
 
         # Artificial edge injection rates
-        edge_rates=[0.0, 0.1, 0.2, 0.4],
+        edge_rates=[0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1],
 
         # Random seeds for reproducibility
         seeds=[1, 2, 3, 4, 5],
@@ -28,7 +28,7 @@ def main():
         dropout=0.5,
 
         # Neighbor weighting configuration
-        tau=0.5,
+        tau=0.5, #0.5
         epsilon=0.1,
 
         # Output directory

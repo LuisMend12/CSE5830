@@ -12,54 +12,49 @@ def calculate_neighbor_weights(
     tau=0.5,
     epsilon=0.1
 ):
-    """
-    Calculate probabilistic neighbor weights using
-    cosine similarity between VAE latent representations.
-
-    Args:
-        embeddings: Latent representations of all nodes.
-        edge_index: Graph connectivity in COO format.
-        tau: Temperature parameter.
-        epsilon: Uniform exploration parameter.
-
-    Returns:
-        Probability weight for every edge.
-    """
-
     source, target = edge_index
 
-    # Calculate cosine similarity between connected nodes
-    similarities = F.cosine_similarity(
-        embeddings[source],
-        embeddings[target],
+    #similarities = F.cosine_similarity(
+    #    embeddings[source],
+    #    embeddings[target],
+    #    dim=1
+    #)
+
+    # Calculate Euclidean distances
+    distances = torch.norm(
+        embeddings[source] - embeddings[target],
+        p=2,
         dim=1
     )
 
-    # Apply temperature-scaled softmax per target node
+    # Convert distances into similarities
+    sigma = distances.mean().clamp(min=1e-8)
+
+    similarities = torch.exp(
+        -distances.pow(2) / (2 * sigma.pow(2))
+    )
+
     learned_weights = softmax(
         similarities / tau,
         target,
         num_nodes=embeddings.size(0)
     )
 
-    # Calculate incoming node degrees
     degrees = torch.bincount(
         target,
         minlength=embeddings.size(0)
     ).float()
 
-    # Calculate uniform neighbor probabilities
     uniform_weights = (
         1.0 / degrees[target].clamp(min=1)
     )
 
-    # Combine learned and uniform probabilities
     weights = (
         (1 - epsilon) * learned_weights
         + epsilon * uniform_weights
     )
 
-    return weights
+    return similarities, weights
 
 
 class WeightedGCNLayer(nn.Module):
@@ -171,7 +166,7 @@ class WeightedGCN(nn.Module):
         """
 
         # Calculate probabilistic neighbor weights
-        edge_weights = calculate_neighbor_weights(
+        _, edge_weights = calculate_neighbor_weights(
             embeddings,
             edge_index,
             tau=self.tau,
