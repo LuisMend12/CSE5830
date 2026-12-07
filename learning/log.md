@@ -8,6 +8,26 @@ What has been done on the project, newest first. Each entry records what was don
 
 ## 2026-12-07
 
+- 📋 **Code changes needed for the final report (Dec 16).** Codex reviewed the code; Luis + Claude checked the findings against it. This is a list of what to change and why; the code is ours to write. Each item is tracked as a checkbox on a GitHub issue.
+
+  | Priority | Change needed | Issue |
+  |---|---|---|
+  | **Critical** | Make the comparison fair: only the edge weighting should differ between the models. Right now `GCNConv` is compared against a separate self/neighbor layer without normalization, and the ε = 1 control shows the gain comes from that difference. | #3 |
+  | **Critical** | Use the README protocol (public 140/500/1000 split, 0/10/20/40%), or revise the README and justify the change. The code uses 60/20/20 and 0–100%. | #2 |
+  | High | Tune τ and ε on validation as the README plans (README.md:51); they are currently fixed at 0.5 / 0.1. | #3 |
+  | High | Decide cosine vs RBF and use one consistently. | #3 |
+  | High | σ depends on the injected edges; decide whether to fix it independently of them. | #3 |
+  | High | Justify MSE as the reconstruction loss for binary bag-of-words features, or compare it with an alternative. | #3 |
+  | High | Define the "without importance correction" ablation, then implement it or drop it. | #6 (new) |
+  | High | Check whether the VAE has collapsed: latent usage and reconstruction, not just the total KL. | #4 |
+  | High | Measure separation directly: per-node rank of injected vs real edge weights, and AUROC of the similarity. | #5 |
+  | High | Save the accuracy/degradation plots; `plot_results` only calls `plt.show()`. | #7 (new) |
+  | Medium | `boxplot(labels=)` breaks on matplotlib ≥ 3.9. | #7 |
+  | Medium | `environment.yml`: add `networkx` (it currently arrives through torch), pin matplotlib, and note the CUDA vs CPU torch index. | #7 |
+  | Medium | Save the run configuration next to the result CSVs. | #7 |
+  | Low | CUDA determinism isn't enabled. Codex rated this medium; downgraded because the standard GCN reproduced bit-for-bit across both GPU runs. | #7 |
+  | — | Edge-count convention (5,278 vs 5,429): state it in the report. | #2 |
+
 - ✅ **First results** (Laurin's code, unchanged; trained from scratch on nitro GPU 2; 5 seeds × 11 rates). Copies are in `results/server_2026-12-07/` (summary, degradation and raw CSVs + run log); `results/` is not committed. Test accuracy (%), mean ± std:
 
   | Rate | 0% | 10% | 20% | 40% | 100% |
@@ -103,8 +123,10 @@ What has been done on the project, newest first. Each entry records what was don
 |---|---|---|
 | Autoencoder design | 🔄 implemented as a VAE (Laurin, `models/vae.py`); issues #2–#5 not yet updated | Confirm the loss choice (MSE on binary features) |
 | Edge count baseline (5278 vs 5429) | 🔄 code uses 5278 | Confirm, and state it in the report |
-| What "importance correction" means (ablation) | ⏳ | Not defined in the README; not implemented |
+| What "importance correction" means (ablation) | ⏳ (#6) | Not defined in the README; not implemented |
 | Autoencoder vs. VAE | 🔄 code uses VAE | README calls VAE an extension; update the README or note it in the report |
 | Cosine vs. distance similarity | 🔄 code uses distance (RBF) | Differs from the README formula for $s(v,u)$ |
 | Data split (public 140/500/1000 vs 60/20/20) | 🔄 code uses 60/20/20 | Differs from the README |
-| Fair baseline | ⏳ | Architecture differs between the two models (review note 1) |
+| Fair baseline | ⏳ critical (#3) | ε = 1 control shows the architecture difference drives the gain |
+| Tune τ, ε on validation | ⏳ (#3) | Currently fixed at 0.5 / 0.1 |
+| Housekeeping (plots, deps, metadata) | ⏳ (#7) | |
