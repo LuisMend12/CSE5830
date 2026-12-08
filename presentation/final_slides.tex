@@ -144,7 +144,7 @@
     \item VAE (1433$\to$256$\to$64, MSE + KL), trained on training-node features; frozen mean $\mu$ used as $z_v$
     \item Similarity $\exp(-d^2/2\sigma^2)$ on Euclidean distance (not cosine); $\tau = 0.5$, $\epsilon = 0.1$ fixed, \emph{not} tuned on validation (README plan)
     \item 2-layer GCNs, hidden 64, Adam (lr 0.01, wd $5\times10^{-4}$), early stop on val.\ accuracy; 5 seeds
-    \item Same settings also run on WikiCS (11,701 nodes, 300 continuous features, 10 classes, 215,603 edges) and PubMed (19,717 nodes, 500 TF-IDF features, 3 classes, 44,324 edges); $\epsilon = 1$ control run on all three
+    \item Same settings also run on WikiCS (11,701 nodes, 300 continuous features, 10 classes, 215,603 undirected edges) and PubMed (19,717 nodes, 500 TF-IDF features, 3 classes, 44,324 undirected edges); $\epsilon = 1$ control run on all three
   \end{itemize}
   \todo{Why these choices, and why they differ from the README? Ablation not run yet.}
 \end{frame}
@@ -211,10 +211,8 @@
     \bottomrule
   \end{tabular}}
   \end{center}\vspace{-6pt}
-  {\tiny [run] Test accuracy (\%), mean $\pm$ std over 5 seeds. Paired by seed (same injected edges); in brackets: seeds where $\epsilon{=}0.1$ wins.
-  Standard GCN re-run gap: Cora 0, WikiCS $\le$0.5, PubMed $\le$0.25 pp per seed (GPU nondeterminism).
-  Seed 1, 40\%, mean weight real / injected: Cora 0.18 / 0.19, WikiCS 0.014 / 0.032, PubMed 0.14 / 0.21.
-  VAE final KL (5 seeds): Cora 0.035--0.055, WikiCS 0.006, PubMed 0.001--0.002.\par}
+  {\scriptsize [run] Test accuracy (\%), mean $\pm$ std, 5 seeds. Paired by seed (same injected edges); brackets: seeds where $\epsilon{=}0.1$ wins.
+  Standard GCN, same code and seeds, differed between runs by: Cora 0, WikiCS $\le$0.5, PubMed $\le$0.25 pp per seed.\par}
   \todo{What do we conclude from the control rows?}
 \end{frame}
 
@@ -224,7 +222,8 @@
     \column{0.5\linewidth}\centering\includegraphics[width=\linewidth]{similarity_hist_r0.4.pdf}
     \column{0.5\linewidth}\centering\includegraphics[width=\linewidth]{weight_hist_r0.4.pdf}
   \end{columns}
-  {\scriptsize [run] 40\% injection, seed 1. Left: RBF similarity $\exp(-d^2/2\sigma^2)$ (not cosine); right: final weight $p(u \mid v)$. Blue = real, red = injected.}
+  {\scriptsize [run] 40\% injection, seed 1. Left: RBF similarity $\exp(-d^2/2\sigma^2)$ (not cosine); right: final weight $p(u \mid v)$. Blue = real, red = injected.\\
+  All datasets, seed 1, 40\%, mean weight real / injected: Cora 0.18 / 0.19, WikiCS 0.014 / 0.032, PubMed 0.14 / 0.21. VAE final KL (5 seeds): Cora 0.035--0.055, WikiCS 0.006, PubMed 0.001--0.002.}
   \todo{What does the figure show? Does the similarity actually separate clean from injected edges (issue \#5)?}
 \end{frame}
 

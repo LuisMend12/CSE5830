@@ -8,6 +8,8 @@ What has been done on the project, newest first. Each entry records what was don
 
 ## 2026-12-07
 
+- ✅ **Codex review of the updated slides; fixes applied** (Luis + Claude). Codex found no number mismatches: all means, standard deviations, paired differences, win counts, weights, KL values and dataset stats match the CSVs and logs. Fixes: WikiCS and PubMed edge counts are now labeled undirected; the table caption went from `	iny` to `\scriptsize`, with the weight and KL lines moved to the Analysis slide; and the rerun gap is stated without a cause, since "GPU nondeterminism" hadn't been measured.
+
 - ✅ **ε = 1 control on WikiCS and PubMed** (Luis; run by Claude on nitro, GPU 2, from scratch). Same weighted layer with uniform weights $1/|\mathcal{N}(v)|$, otherwise identical to the multi-dataset run below: same seeds, split and injected edges. The launcher got an optional ε argument; with no argument it behaves as before. Run time: WikiCS 10 min, PubMed 14 min.
 
   ε = 0.1 minus ε = 1, paired by seed (pp), with the number of seeds where ε = 0.1 wins:
@@ -20,7 +22,7 @@ What has been done on the project, newest first. Each entry records what was don
 
   - ε = 1 minus standard GCN (pp), at 0/10/20/40/100%: WikiCS +3.0 / +6.2 / +8.1 / +11.3 / +17.9; PubMed +1.5 / +3.3 / +4.6 / +6.3 / +9.4. These are almost the same as the ε = 0.1 gaps.
   - **Fact:** on all three datasets, the gap over `GCNConv` is already there with uniform weights. The VAE weighting changes accuracy by at most about 0.4 pp, with no consistent sign. (What this means for the method is for us to write on the slides.)
-  - **Noise floor:** the standard GCN, identical code in both runs, differed by up to 0.5 pp (WikiCS) and 0.25 pp (PubMed) per seed between runs, but by 0 on Cora. So ε differences of that size are within GPU nondeterminism (#7).
+  - **Noise floor:** the standard GCN, identical code in both runs, differed by up to 0.5 pp (WikiCS) and 0.25 pp (PubMed) per seed between runs, but by 0 on Cora. So ε differences of that size can't be told apart from run-to-run variation. The cause hasn't been measured; CUDA nondeterminism is a likely candidate (#7).
   - Slides: the "Other Datasets" figure now has the ε = 1 curve on all three panels. The cross-dataset table has a control row and a paired ε = 0.1 − ε = 1 row per dataset. The setup slide says the control ran on all three.
   - Resolves the "ε = 1 control only on Cora" open point in the entry below. Results are in `results/server_2026-12-07_multi_eps1/` locally and are not committed.
 
