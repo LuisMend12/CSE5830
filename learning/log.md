@@ -8,6 +8,22 @@ What has been done on the project, newest first. Each entry records what was don
 
 ## 2026-12-07
 
+- ✅ **ε = 1 control on WikiCS and PubMed** (Luis; run by Claude on nitro, GPU 2, from scratch). Same weighted layer with uniform weights $1/|\mathcal{N}(v)|$, otherwise identical to the multi-dataset run below: same seeds, split and injected edges. The launcher got an optional ε argument; with no argument it behaves as before. Run time: WikiCS 10 min, PubMed 14 min.
+
+  ε = 0.1 minus ε = 1, paired by seed (pp), with the number of seeds where ε = 0.1 wins:
+
+  | Dataset | 0% | 10% | 20% | 40% | 100% |
+  |---|---|---|---|---|---|
+  | Cora (earlier run) | +0.3 (3/5) | 0.0 (2/5) | −0.6 (1/5) | −0.6 (1/5) | +0.8 (4/5) |
+  | WikiCS | −0.1 (3/5) | +0.4 (4/5) | −0.1 (3/5) | +0.3 (4/5) | −0.1 (3/5) |
+  | PubMed | +0.1 (3/5) | 0.0 (2/5) | +0.1 (4/5) | +0.1 (4/5) | +0.1 (5/5) |
+
+  - ε = 1 minus standard GCN (pp), at 0/10/20/40/100%: WikiCS +3.0 / +6.2 / +8.1 / +11.3 / +17.9; PubMed +1.5 / +3.3 / +4.6 / +6.3 / +9.4. These are almost the same as the ε = 0.1 gaps.
+  - **Fact:** on all three datasets, the gap over `GCNConv` is already there with uniform weights. The VAE weighting changes accuracy by at most about 0.4 pp, with no consistent sign. (What this means for the method is for us to write on the slides.)
+  - **Noise floor:** the standard GCN, identical code in both runs, differed by up to 0.5 pp (WikiCS) and 0.25 pp (PubMed) per seed between runs, but by 0 on Cora. So ε differences of that size are within GPU nondeterminism (#7).
+  - Slides: the "Other Datasets" figure now has the ε = 1 curve on all three panels. The cross-dataset table has a control row and a paired ε = 0.1 − ε = 1 row per dataset. The setup slide says the control ran on all three.
+  - Resolves the "ε = 1 control only on Cora" open point in the entry below. Results are in `results/server_2026-12-07_multi_eps1/` locally and are not committed.
+
 - ✅ **Multi-dataset run: Cora, WikiCS, PubMed** (Luis; run by Claude on nitro, GPU 2, from scratch). This uses the **current** model (frozen VAE μ, then RBF weights, then the weighted layer vs `GCNConv`), not the variational extension (#8), which isn't implemented. Settings are identical to `main.py`: rates 0–100% in steps of 10%, seeds 1–5, stratified 60/20/20 split. The repo code is unchanged. The launcher `run_multi.py` only swaps the dataset loader, because the experiment hardcodes `Planetoid` and WikiCS needs `torch_geometric.datasets.WikiCS(is_undirected=True)`. Run time: Cora 1.5 min, WikiCS 9 min, PubMed 14 min. Cora reproduced the earlier run exactly.
 
   | Dataset | Nodes | Features | Classes | Undirected edges |
@@ -35,7 +51,7 @@ What has been done on the project, newest first. Each entry records what was don
   - VAE final KL, all 5 seeds: Cora 0.035–0.055, WikiCS 0.006, PubMed 0.001–0.002 (relevant to #4).
   - Slides: new "Other Datasets" figure (`figures/accuracy_by_dataset.pdf`) and the "Test Accuracy Across Datasets" table; the setup slide lists the datasets.
   - ⏳ **Open:**
-    - The ε = 1 control was run on **Cora only**. On Cora it explained the gain, so on WikiCS and PubMed the gap can't yet be credited to the weighting rather than the layer (#3). The weighted model is also already ahead at 0%.
+    - ~~The ε = 1 control was run on **Cora only**.~~ Done for WikiCS and PubMed (see the entry above). On Cora it explained the gain, so on WikiCS and PubMed the gap can't yet be credited to the weighting rather than the layer (#3). The weighted model is also already ahead at 0%.
     - The mean-weight comparison isn't per-node, so it may reflect degree differences. A per-node rank or AUROC (#5) would settle it.
     - Results are in `results/server_2026-12-07_multi/` locally and are not committed.
 
