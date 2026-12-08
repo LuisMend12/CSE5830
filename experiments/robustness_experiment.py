@@ -138,7 +138,7 @@ def run_experiments(
         # Generate embeddings for ALL nodes
         with torch.no_grad():
             mu, logvar = vae.encode(data.x)
-            embeddings = mu
+            embeddings = vae.reparameterize(mu, logvar) #mu
 
         # Move embeddings to the selected device
         embeddings = embeddings.to(device)
