@@ -8,6 +8,37 @@ What has been done on the project, newest first. Each entry records what was don
 
 ## 2026-12-07
 
+- ✅ **Multi-dataset run: Cora, WikiCS, PubMed** (Luis; run by Claude on nitro, GPU 2, from scratch). This uses the **current** model (frozen VAE μ, then RBF weights, then the weighted layer vs `GCNConv`), not the variational extension (#8), which isn't implemented. Settings are identical to `main.py`: rates 0–100% in steps of 10%, seeds 1–5, stratified 60/20/20 split. The repo code is unchanged. The launcher `run_multi.py` only swaps the dataset loader, because the experiment hardcodes `Planetoid` and WikiCS needs `torch_geometric.datasets.WikiCS(is_undirected=True)`. Run time: Cora 1.5 min, WikiCS 9 min, PubMed 14 min. Cora reproduced the earlier run exactly.
+
+  | Dataset | Nodes | Features | Classes | Undirected edges |
+  |---|---|---|---|---|
+  | Cora | 2,708 | 1,433 (binary) | 7 | 5,278 |
+  | WikiCS | 11,701 | 300 (continuous word vectors) | 10 | 215,603 |
+  | PubMed | 19,717 | 500 (TF-IDF) | 3 | 44,324 |
+
+  Test accuracy (%), mean ± std over 5 seeds. "Paired" is weighted minus standard in the same seed, followed by the number of seeds where the weighted model wins.
+
+  | Dataset | Model | 0% | 10% | 20% | 40% | 100% |
+  |---|---|---|---|---|---|---|
+  | Cora | Standard | 88.8 ± 0.5 | 87.7 ± 1.1 | 86.6 ± 1.2 | 83.5 ± 1.5 | 78.5 ± 1.0 |
+  | Cora | Weighted | 88.6 ± 0.6 | 86.9 ± 0.6 | 86.0 ± 0.9 | 84.4 ± 1.1 | 82.3 ± 1.3 |
+  | Cora | Paired | −0.2 (3/5) | −0.8 (1/5) | −0.6 (1/5) | +0.9 (4/5) | +3.9 (5/5) |
+  | WikiCS | Standard | 81.6 ± 0.3 | 77.1 ± 0.5 | 75.1 ± 0.7 | 71.2 ± 0.6 | 63.9 ± 0.8 |
+  | WikiCS | Weighted | 84.6 ± 0.3 | 83.7 ± 0.3 | 83.1 ± 0.3 | 82.8 ± 0.6 | 81.6 ± 0.3 |
+  | WikiCS | Paired | +2.9 (5/5) | +6.6 (5/5) | +8.0 (5/5) | +11.6 (5/5) | +17.8 (5/5) |
+  | PubMed | Standard | 88.1 ± 0.1 | 86.0 ± 0.2 | 84.5 ± 0.2 | 82.4 ± 0.4 | 79.1 ± 0.5 |
+  | PubMed | Weighted | 89.7 ± 0.1 | 89.3 ± 0.0 | 89.2 ± 0.2 | 88.8 ± 0.2 | 88.6 ± 0.2 |
+  | PubMed | Paired | +1.6 (5/5) | +3.3 (5/5) | +4.7 (5/5) | +6.4 (5/5) | +9.5 (5/5) |
+
+  - Drop vs clean at 100% (pp), standard / weighted: Cora 10.4 / 6.3, WikiCS 17.8 / 2.9, PubMed 9.1 / 1.2.
+  - Separation, seed 1 at 40%. Mean similarity real / injected: Cora 0.62 / 0.59, WikiCS 0.66 / 0.50, PubMed 0.62 / 0.57. Mean weight real / injected: Cora 0.18 / 0.19, WikiCS 0.014 / 0.032, PubMed 0.14 / 0.21. Injected edges get a **higher** mean weight on every dataset, even though their similarity is lower.
+  - VAE final KL, all 5 seeds: Cora 0.035–0.055, WikiCS 0.006, PubMed 0.001–0.002 (relevant to #4).
+  - Slides: new "Other Datasets" figure (`figures/accuracy_by_dataset.pdf`) and the "Test Accuracy Across Datasets" table; the setup slide lists the datasets.
+  - ⏳ **Open:**
+    - The ε = 1 control was run on **Cora only**. On Cora it explained the gain, so on WikiCS and PubMed the gap can't yet be credited to the weighting rather than the layer (#3). The weighted model is also already ahead at 0%.
+    - The mean-weight comparison isn't per-node, so it may reflect degree differences. A per-node rank or AUROC (#5) would settle it.
+    - Results are in `results/server_2026-12-07_multi/` locally and are not committed.
+
 - 📋 **Code changes needed for the final report (Dec 16).** Codex reviewed the code; Luis + Claude checked the findings against it. This is a list of what to change and why; the code is ours to write. Each item is tracked as a checkbox on a GitHub issue.
 
   | Priority | Change needed | Issue |
