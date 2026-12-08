@@ -9,7 +9,8 @@ What has been done on the project, newest first. Each entry records what was don
 ## 2026-12-08
 
 - ✅ **New note: [control-analysis.md](control-analysis.md)** (Luis asked; Claude wrote). It explains what the ε = 1 control is and how `GCNConv` differs from the weighted layer. It includes a code trace confirming the control is a clean test: the VAE reaches the model only through `(1 - ε) * learned_weights`; ε = 1 zeroes that term; split, injected edges, seeds and training are shared. So the advantage over the standard GCN is in the layer, not the VAE weighting. Limits: which part of the layer matters is untested; only τ = 0.5 was run (RBF similarity ≤ 1 bounds the weight ratio between two neighbors at $e^{2}$); run-to-run noise up to 0.5 pp.
-  - ⏳ **Open:** questions 1–5 in the note (hypothesis for the layer advantage, the test design for #3, τ/ε, consequence for the method). Ours to answer.
+  - ⏳ **Open:** questions 1–7 in the note (hypothesis for the layer advantage, the test design for #3, τ/ε, consequence for the method, what #5 would tell us). Ours to answer.
+- ✅ **Added to control-analysis.md: "Does this mean the VAE method doesn't work?"** (Luis asked; Claude gave feedback on the reasoning). Supported: in the tested setting, the VAE weighting adds ~nothing and the gain comes from the layer. Not yet supported: that a VAE can't work. Only τ = 0.5 was tested, where the weights stay close to uniform. Issue #5 (signal present but unused?) and #4 (collapse) would separate the explanations. The framing for the report is ours to decide.
 
 ## 2026-12-07
 

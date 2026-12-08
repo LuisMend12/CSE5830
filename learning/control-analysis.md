@@ -83,6 +83,28 @@ Luis asked to confirm from the code that, with the VAE switched off, the layer i
 2. **Only τ = 0.5 was tested.** The RBF similarity lies in (0, 1], so $s/\tau \in (0, 2]$. The largest possible ratio between two neighbors' softmax weights is $e^2 \approx 7.4$. In the runs, similarities mostly lie around 0.5–0.66, so actual ratios are much smaller. "The weighting adds nothing" is shown for this setting only, not for the weighting idea in general. The README's τ/ε tuning on validation would test other settings.
 3. **Noise:** on WikiCS and PubMed, the standard GCN differed by up to 0.5 / 0.25 pp per seed between two runs with the same code and seeds. Smaller ε differences can't be told apart from that.
 
+## Does this mean the VAE method doesn't work? (2026-12-08)
+
+Luis asked whether the VAE method is "not working at all", with the advantage not coming from it. This is feedback on that reasoning, separating what the evidence supports from what it doesn't. The conclusion for the report is ours to write.
+
+**Supported by the runs:**
+- **The weighting adds almost nothing** in the configuration we ran (frozen μ, RBF, τ = 0.5, ε = 0.1). Replacing it with uniform weights changes accuracy by at most 0.4 / 0.2 / 1.2 pp (WikiCS / PubMed / Cora).
+- **The advantage over the standard GCN doesn't come from the VAE.** It's already there with the VAE switched off, so it comes from the layer.
+- **The weights don't single out fake edges:** injected edges get a higher mean weight than real ones (seed 1, 40%, all three datasets).
+
+**Not supported yet:**
+- **"The VAE idea doesn't work"** goes further than the evidence. Only one setting was tested. With RBF similarity in (0, 1] and τ = 0.5, the weights can't move far from uniform. So the runs can't tell apart two explanations:
+  - **(a)** the VAE embeddings carry no useful signal about which edges are fake;
+  - **(b)** the signal exists, but this weighting formula is too flat to use it.
+- **Measuring the signal directly would separate (a) from (b),** without the GCN: do injected edges get lower similarity than a node's real edges? That's the per-node rank / AUROC in issue #5. The global means hint at some signal (similarity 0.66 real vs 0.50 injected on WikiCS), but the weights don't follow it.
+- **The VAE may be weak itself:** the final KL is tiny on all three datasets, a possible sign of posterior collapse (issue #4). A collapsed VAE would explain (a) for *this* VAE, not for the approach.
+
+**Scope of the claim:**
+- *Defensible:* "This implementation of VAE-guided weighting didn't improve robustness; the observed gain came from the layer."
+- *Not yet defensible:* "Using a VAE can't work."
+
+A negative result with a clean control is a legitimate finding for the report: the experiment caught that the method's apparent gain came from elsewhere. How to frame it, and whether to do #5 or test other τ values before Dec 16, is our decision.
+
 ## Open questions (ours to answer)
 
 1. **Follow one node.** Node $v$ has 4 real neighbors, then injection adds 4 random ones. How much of $v$'s own features reaches $h_v'$ before and after?
@@ -94,6 +116,8 @@ Luis asked to confirm from the code that, with the VAE switched off, the layer i
 3. **Design the test.** For each candidate explanation (the separate self term, the mean vs symmetric normalization, the bias), which single-change model would confirm or rule it out? This is the same question as the fair comparison in issue #3.
 4. **Is τ = 0.5 a fair test of the weighting?** Given the bound in limit 2 above, how different can the weights at ε = 0.1 actually be from uniform? Which τ (and ε) values would you try?
 5. **Consequence for the method.** If the VAE weighting adds almost nothing on top of the layer, what does that mean for the research question, and for what the VAE (or the variational extension, [variational-weights.md](variational-weights.md)) would need to do differently?
+6. **If #5 shows the similarities *do* rank injected edges lower within each node,** which part of the pipeline would you suspect is losing that signal?
+7. **If #5 shows they *don't*,** what would you change about how the VAE is trained or what it sees? It currently sees only node features, never the graph.
 
 ## Decisions
 
