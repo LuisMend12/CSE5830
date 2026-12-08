@@ -82,6 +82,21 @@ Any model with `forward(self, x, edge_index, embeddings)` gets the frozen μ for
 3. Wiring: one more model block in the experiment loop next to the standard and weighted ones, with `set_seed(seed)`, the same `train_and_evaluate` call, and a new `"model"` name in `results.append`.
 4. Our control: the same model with embeddings whose information is removed (decision 5).
 
+## How we'll know whether the VAE is doing the work (2026-12-08)
+
+Luis asked whether the VAE is doing the work now.
+
+**Status:** no new evidence yet. Since the ε = 1 control runs (2026-12-07), all commits have been documentation. The model code (`models/`, `utils/`, `experiments/`, `main.py`) is unchanged, the symmetric VAE layer isn't written, and nothing new has been run.
+
+**What the existing runs show:** with the current setup (frozen μ, RBF similarity, τ = 0.5, the weighted layer), the VAE weighting performed close to uniform weights on all three datasets. The difference is at most 0.4 / 0.2 / 1.2 pp (WikiCS / PubMed / Cora), about the size of the run-to-run variation. That doesn't show the VAE doing measurable work; whether it *can* is open ([control-analysis.md](control-analysis.md), H1).
+
+**The comparison that would answer it:**
+1. **Write the symmetric model:** our $e_{u,v}$ formula from the VAE embeddings, fed into `GCNConv` (build checkpoint below).
+2. **Write the control:** the same model, with the embeddings' information removed (decision 5).
+3. **Run both, plus the standard GCN,** with the same seeds, split and injected edges. "VAE model minus its control", paired by seed, measures the VAE's contribution. It needs to be clearly larger than the run-to-run variation (up to about 0.5 pp) before it counts as evidence.
+
+Optionally, the collapse checks (#4) and the per-node separation (#5) help explain the result either way.
+
 ## ✦ Build checkpoint (pending)
 
 Before writing code, write down the formula for $e_{u,v}$:
