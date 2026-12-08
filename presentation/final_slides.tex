@@ -227,6 +227,32 @@
   \todo{What does the figure show? Does the similarity actually separate clean from injected edges (issue \#5)?}
 \end{frame}
 
+% 13b -------------------------------------------------------------------------
+\begin{frame}{Next Step: VAE Edge Weights in a Symmetric Layer}
+  {\small [draft] VAE weights $e_{u,v}$ passed to \texttt{GCNConv}, so only the weights differ from the standard GCN (issue \#3):\par}
+  \vspace{-4pt}
+  \[
+    h_v' = \Theta^{\top}\!\!\sum_{u \in \mathcal N(v) \cup \{v\}} \frac{e_{u,v}}{\sqrt{\hat d_u \hat d_v}}\, h_u,
+    \quad \hat d_v = 1 + \sum_{u \in \mathcal N(v)} e_{u,v},
+    \quad e_{u,v} = \exp\!\Big(-\frac{\lVert\mu_u - \mu_v\rVert^2}{2 \cdot 1^2}\Big)
+  \]
+  \vspace{-6pt}
+  \begin{center}\footnotesize
+  \begin{tabular}{lcccc}
+    \toprule
+    Dataset & mean $\lVert\mu\rVert^2$ & median $e_{u,v}$ & share $e_{u,v} > 0.99$ & mean $e_{u,v}$ real / injected \\
+    \midrule
+    Cora   & 0.032--0.061   & 0.992  & 0.63--0.70 & 0.990 / 0.989 \\
+    WikiCS & 0.0015--0.0017 & 0.999  & 0.998      & 0.999 / 0.998 \\
+    PubMed & 0.00055--0.00062 & 0.9996 & 1.000    & 0.9995 / 0.9995 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{-4pt}
+  {\scriptsize [run] Weights from the draft (bandwidth 1.0) on the frozen VAE $\mu$; seeds 1--5, 40\% injection; no GCN trained yet. Layer formula: PyG \texttt{GCNConv} documentation.\par}
+  \todo{What does this table mean for the design (scale of the weights, VAE collapse, issue \#4)? What do we change before the full run?}
+\end{frame}
+
 % 14 --------------------------------------------------------------------------
 \begin{frame}{Ablations: $\tau$ and $\epsilon$}
   \figplaceholder{3.0cm}{accuracy at a fixed injection rate vs $\tau$ and vs $\epsilon$}
