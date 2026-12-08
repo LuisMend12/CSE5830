@@ -6,6 +6,11 @@ What has been done on the project, newest first. Each entry records what was don
 
 ---
 
+## 2026-12-08
+
+- ✅ **New note: [control-analysis.md](control-analysis.md)** (Luis asked; Claude wrote). It explains what the ε = 1 control is and how `GCNConv` differs from the weighted layer. It includes a code trace confirming the control is a clean test: the VAE reaches the model only through `(1 - ε) * learned_weights`; ε = 1 zeroes that term; split, injected edges, seeds and training are shared. So the advantage over the standard GCN is in the layer, not the VAE weighting. Limits: which part of the layer matters is untested; only τ = 0.5 was run (RBF similarity ≤ 1 bounds the weight ratio between two neighbors at $e^{2}$); run-to-run noise up to 0.5 pp.
+  - ⏳ **Open:** questions 1–5 in the note (hypothesis for the layer advantage, the test design for #3, τ/ε, consequence for the method). Ours to answer.
+
 ## 2026-12-07
 
 - ✅ **Codex review of the updated slides; fixes applied** (Luis + Claude). Codex found no number mismatches: all means, standard deviations, paired differences, win counts, weights, KL values and dataset stats match the CSVs and logs. Fixes: WikiCS and PubMed edge counts are now labeled undirected; the table caption went from `\tiny` to `\scriptsize`, with the weight and KL lines moved to the Analysis slide; and the rerun gap is stated without a cause, since "GPU nondeterminism" hadn't been measured.
