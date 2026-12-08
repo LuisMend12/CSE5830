@@ -39,6 +39,16 @@ Every symbol used in the project README and these notes. New symbols get added h
 | $E(u)$ | Energy of neighbor $u$ in the Gibbs-distribution view: $E(u) = -s(v,u)/\tau$. Lower energy means higher weight. |
 | $\pi_k$ | Mixture weight of component $k$ (non-negative, summing to 1). In $p(u \mid v)$: $1-\epsilon$ (softmax part) and $\epsilon$ (uniform part). |
 
+## Variational weights extension (proposal, see [variational-weights.md](variational-weights.md))
+
+| Symbol | Meaning |
+|---|---|
+| $a_{vu}$ | Hidden variable for edge $(v,u)$: whether the edge is real, or how much to trust it. Binary or continuous is an open choice. |
+| $p(a)$ | Prior over the edge variables, before seeing the data. |
+| $q_\phi(a_{vu} \mid \cdot)$ | Variational posterior over $a_{vu}$, produced by an inference network with parameters $\phi$. |
+| $\phi$ | Parameters of that inference network (distinct from the autoencoder parameters $\theta$). |
+| $\mathbb{E}_q[\cdot]$ | Expectation under the distribution $q$. |
+
 ## Open notation
 
 - **"Importance correction"** (named in the ablation) isn't defined in the README yet. We'll add it here once we decide what it means.
