@@ -57,32 +57,144 @@
 % 2 ---------------------------------------------------------------------------
 \section{Motivation}
 \begin{frame}{Motivation: Why Do Fake Edges Hurt a GCN?}
-  \todo{In 2--3 bullets: what does a GCN assume about every edge? What happens to node $v$'s representation when a spurious neighbor is aggregated? Where could fake/noisy edges come from in real graphs?}
+  \begin{itemize}
+    \item \textbf{GCNs trust every edge:} Neighbor aggregation assumes that connected
+    nodes are relevant and provide useful information.
+
+    \item \textbf{Fake edges introduce misleading signals:} A spurious neighbor
+    contributes unrelated features to node $v$'s representation, potentially
+    shifting its embedding away from its true class.
+
+    \item \textbf{Noisy edges occur in real graphs:} They can arise from
+    erroneous data collection, noisy interactions, automated link prediction,
+    or malicious edge injection.
+  \end{itemize}
+
+  \vspace{0.2cm}
   \figplaceholder{3.2cm}{toy graph: node $v$ with real neighbors and one injected neighbor (our own drawing)}
 \end{frame}
 
 % 3 ---------------------------------------------------------------------------
 \begin{frame}{Research Question}
-  \begin{block}{[README]}
-    Can autoencoder-guided probabilistic neighbor weighting improve the robustness of a GCN to artificially introduced edges?
+  \begin{block}{Research Question}
+    Can variational autoencoder-guided probabilistic neighbor weighting improve the robustness of a GCN to artificially introduced edges?
   \end{block}
-  \todo{One sentence: our hypothesis, i.e. what result would answer ``yes''? (Make it measurable: which metric, compared to what?)}
+
+  \textbf{Hypothesis:}
+  A VAE-based latent similarity measure can assign lower weights to
+  potentially fake edges and higher weights to genuine edges, reducing
+  the influence of noisy neighbors and achieving higher node
+  classification accuracy than a standard GCN under edge injection.
 \end{frame}
 
 % 4 ---------------------------------------------------------------------------
+%\section{Background}
+%\begin{frame}{Background: GCN Neighborhood Aggregation}
+%  \todo{Write the standard GCN layer update (Kipf \& Welling, 2017) in our notation ($v$, $\mathcal{N}(v)$, self-loop). Point out which term treats every observed edge as equally reliable.}
+%  \todo{Related work: 2--3 robust-GNN papers from our proposal; one line each on how they differ from us.}
+%\end{frame}
+
 \section{Background}
 \begin{frame}{Background: GCN Neighborhood Aggregation}
-  \todo{Write the standard GCN layer update (Kipf \& Welling, 2017) in our notation ($v$, $\mathcal{N}(v)$, self-loop). Point out which term treats every observed edge as equally reliable.}
-  \todo{Related work: 2--3 robust-GNN papers from our proposal; one line each on how they differ from us.}
+
+\textbf{Standard GCN layer (Kipf \& Welling, 2017):}
+\[
+\mathbf{h}_v^{(l+1)}
+=
+\sigma\left(
+\sum_{u \in \mathcal{N}(v)\cup\{v\}}
+\frac{1}{\sqrt{\tilde d_v\tilde d_u}}
+\mathbf{W}^{(l)}\mathbf{h}_u^{(l)}
+\right),
+\]
+where $\tilde d_v=d_v+1$ includes the self-loop.
+
+\vspace{0.1cm}
+
+\textbf{Limitation:}
+\begin{itemize}
+    \item Every observed edge contributes according to the same
+    degree-normalization rule.
+    \item The GCN has no explicit mechanism to distinguish
+    reliable neighbors from noisy ones.
+\end{itemize}
+
+\vspace{0.1cm}
+
+\textbf{Related Work}
+\begin{itemize}
+    \item \textbf{Kipf \& Welling (2016) -- VGAE:}
+    Learns probabilistic graph representations to reconstruct
+    edges; we instead estimate neighbor reliability from node features.
+
+    \item \textbf{Kingma \& Welling (2014) -- VAE:}
+    Learns probabilistic latent representations through reconstruction;
+    we use vae embeddings to guide neighbor weighting.
+
+    \item \textbf{Gilmer et al. (2017) -- Message Passing:}
+    Formalizes neighborhood-based message aggregation;
+    we introduce probabilistic neighbor selection to reduce noisy messages.
+\end{itemize}
+
 \end{frame}
 
+
 % 5 ---------------------------------------------------------------------------
+%\begin{frame}{The Probabilistic Model}
+%  \small The syllabus requires the project to state the probabilistic model and the inference problem.
+%  \todo{Observed random variables: which? (features $x_v$, observed edges, training labels, \dots)}
+%  \todo{Hidden / latent variables: which? (e.g.\ $z_v$? whether an edge is real or injected? test labels?)}
+%  \todo{What is $p(u \mid v)$ a distribution \emph{over}, and what does it represent? Which inference problem are we solving, and is it exact, approximate, or a point estimate?}
+%  \note[item]{Link to class: Gibbs distribution (Lec 10, Lec 16 p.13) and mixtures (Lec 16 pp.4--6). See learning/concepts.md \S8--9.}
+%\end{frame}
 \begin{frame}{The Probabilistic Model}
-  \small The syllabus requires the project to state the probabilistic model and the inference problem.
-  \todo{Observed random variables: which? (features $x_v$, observed edges, training labels, \dots)}
-  \todo{Hidden / latent variables: which? (e.g.\ $z_v$? whether an edge is real or injected? test labels?)}
-  \todo{What is $p(u \mid v)$ a distribution \emph{over}, and what does it represent? Which inference problem are we solving, and is it exact, approximate, or a point estimate?}
-  \note[item]{Link to class: Gibbs distribution (Lec 10, Lec 16 p.13) and mixtures (Lec 16 pp.4--6). See learning/concepts.md \S8--9.}
+\small
+
+\textbf{Observed variables:}
+\begin{itemize}
+    \item Node features $x_v$ and observed adjacency matrix $A$.
+    \item Node labels $y_v$ (used for semi-supervised GCN training).
+\end{itemize}
+
+\vspace{0.1cm}
+
+\textbf{Latent variables:}
+\begin{itemize}
+    \item $z_v$: latent representation of node $v$, learned by a VAE.
+    \item Edge reliability is not directly observed but approximated
+    through distance similarity of the two nodes in latent space.
+\end{itemize}
+
+\vspace{0.1cm}
+
+%\begin{block}{VAE: Approximate Latent Inference}
+%\[
+%q_\phi(z_v \mid x_v)
+%\qquad
+%p_\theta(x_v \mid z_v)
+%\]
+%%The VAE learns latent representations by maximizing the ELBO.
+%\end{block}
+
+\begin{block}{Probabilistic Neighbor Weighting}
+\[
+d_{vu} = \left\| \mathbf{z}_{v} - \mathbf{z}_{u} \right\|_2 \qquad
+\sigma = \max\left(\frac{1}{N}\sum_{i=1}^{N} d_i, 10^{-8}\right) \qquad
+\operatorname{s(v,u)} = \exp\left(-\frac{d_{vu}^{2}}{2\sigma^{2}}\right)
+\]
+\[
+p(u \mid v) = (1-\epsilon)
+\frac{\exp(s(v,u)/\tau)}
+{\sum_{w \in \mathcal{N}(v)} \exp(s(v,w)/\tau)}
++ \frac{\epsilon}{|\mathcal{N}(v)|}
+\]
+\end{block}
+
+%\vspace{-0.1cm}
+%\textbf{Inference:}
+%Approximate variational inference for $z_v$; point estimates
+%of latent representations and similarity-based neighbor weights.
+
 \end{frame}
 
 % 6 ---------------------------------------------------------------------------
@@ -91,7 +203,9 @@
   \begin{center}
   \begin{tikzpicture}[node distance=0.55cm, box/.style={draw, rounded corners, fill=navy!8, minimum height=0.9cm, align=center, font=\small}, >=Stealth]
     \node[box] (x) {Features\\$x_v$};
-    \node[box, right=of x] (ae) {(1) Autoencoder\\$z_v = f_\theta(x_v)$};
+    \node[box, right=of x] (ae) {(1) Variational Autoencoder\\$
+z_v \sim q_\theta(z_v \mid x_v)
+$};
     \node[box, right=of ae] (s) {(2) Scores\\$s(v,u)$};
     \node[box, right=of s] (p) {(3) Weights\\$p(u \mid v)$};
     \node[box, right=of p] (g) {(4) Weighted\\GCN};
@@ -103,11 +217,43 @@
 \end{frame}
 
 % 7 ---------------------------------------------------------------------------
-\begin{frame}{Step 1: Autoencoder}
-  \todo{Our design choices and \emph{why}: latent size $d$, layers, reconstruction loss for sparse binary $x_v$, training nodes, stopping rule (issues \#3, \#4).}
-  \todo{Why does the AE see only features and not the graph? Why freeze it before GCN training?}
-  \figplaceholder{2.2cm}{training loss curve (from our run)}
+%\begin{frame}{Step 1: Variational Autoencoder}
+%  \todo{Our design choices and \emph{why}: latent size $d$, layers, reconstruction loss for sparse binary $x_v$, training nodes, stopping rule (issues \#3, \#4).}
+%  \todo{Why does the VAE see only features and not the graph? Why freeze it before GCN training?}
+%  \figplaceholder{2.2cm}{training loss curve (from our run)}
+%\end{frame}
+
+
+\begin{frame}{Step 1: Variational Autoencoder}
+
+\textbf{Architecture and design choices}
+\begin{itemize}
+    \item \textbf{Input:} 1,433 binary paper features (Cora).
+    \item \textbf{Encoder:} Linear layer ($1433 \rightarrow 256$) + ReLU.
+    \item \textbf{Latent dimension:} $d=64$.
+    \item \textbf{Latent distribution:}
+    $q_\theta(z_v|x_v)
+    =\mathcal{N}(\mu_v,\operatorname{diag}(\sigma_v^2))$
+    \item \textbf{Decoder:} Linear layers ($64 \rightarrow 256 \rightarrow 1433$).
+    \item \textbf{Loss:} Reconstruction MSE + KL divergence ($\beta=1$).
+    \item \textbf{Training:} Adam, learning rate $0.001$, 200 epochs.
+\end{itemize}
+
+\vspace{0.1cm}
+
+\textbf{Why this design?}
+\begin{itemize}
+    \item The VAE learns compact representations from paper content only and can detect added connections from the papers contents.
+    \item We freeze the trained VAE before GCN training.
+    \item We use the posterior mean $\mu_v$ as the final deterministic embedding for cosine similarity.
+\end{itemize}
+
+\vspace{0.1cm}
+\centering
+\textit{The learned embeddings guide probabilistic neighbor selection.}
+
 \end{frame}
+
 
 % 8 ---------------------------------------------------------------------------
 \begin{frame}{Steps 2--3: Probabilistic Neighbor Weights}
@@ -147,6 +293,30 @@
     \item Same settings also run on WikiCS (11,701 nodes, 300 continuous features, 10 classes, 215,603 undirected edges) and PubMed (19,717 nodes, 500 TF-IDF features, 3 classes, 44,324 undirected edges); $\epsilon = 1$ control run on all three
   \end{itemize}
   \todo{Why these choices, and why they differ from the README? Ablation not run yet.}
+\end{frame}
+
+% 10b -------------------------------------------------------------------------
+\begin{frame}{From Proposal to Implementation: What Changed}
+  \begin{center}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{lll}
+    \toprule
+    & Proposal [README] & Implementation [code]/[run] \\
+    \midrule
+    Embedding model & Autoencoder & VAE 1433$\to$256$\to$64, MSE + KL; frozen mean $\mu_v$ \\
+    Similarity $s(v,u)$ & Cosine & RBF $\exp(-d^2/2\sigma^2)$, $\sigma$ = mean edge distance \\
+    $\tau$, $\epsilon$ & Tuned on validation & Fixed: $\tau = 0.5$, $\epsilon = 0.1$ \\
+    Weighted layer & Self-loop handled separately & Separate self / neighbor linear maps, no bias \\
+    Split & Public 140 / 500 / 1,000 & Stratified 60 / 20 / 20 (seed 42) \\
+    Injection rates & 0, 10, 20, 40\% & 0--100\% in steps of 10\% \\
+    Datasets & Cora (+ CiteSeer if time) & Cora, WikiCS, PubMed \\
+    Cora edges & 5,429 & 5,278 undirected \\
+    Ablation & Without importance correction & Not defined / not run; $\epsilon = 1$ control added instead \\
+    Metrics & Accuracy, drop, training time & Accuracy, drop; training time not measured \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \todo{For the key rows: \emph{why} we changed it, and which change matters most for reading the results (e.g.\ the layer; see the $\epsilon = 1$ control).}
 \end{frame}
 
 % 11 --------------------------------------------------------------------------
@@ -227,37 +397,24 @@
   \todo{What does the figure show? Does the similarity actually separate clean from injected edges (issue \#5)?}
 \end{frame}
 
-% 13b -------------------------------------------------------------------------
-\begin{frame}{Next Step: VAE Edge Weights in a Symmetric Layer}
-  {\small [draft] VAE weights $e_{u,v}$ passed to \texttt{GCNConv}, so only the weights differ from the standard GCN (issue \#3):\par}
-  \vspace{-4pt}
-  \[
-    h_v' = \Theta^{\top}\!\!\sum_{u \in \mathcal N(v) \cup \{v\}} \frac{e_{u,v}}{\sqrt{\hat d_u \hat d_v}}\, h_u,
-    \quad \hat d_v = 1 + \sum_{u \in \mathcal N(v)} e_{u,v},
-    \quad e_{u,v} = \exp\!\Big(-\frac{\lVert\mu_u - \mu_v\rVert^2}{2 \cdot 1^2}\Big)
-  \]
-  \vspace{-6pt}
-  \begin{center}\footnotesize
-  \begin{tabular}{lcccc}
-    \toprule
-    Dataset & mean $\lVert\mu\rVert^2$ & median $e_{u,v}$ & share $e_{u,v} > 0.99$ & mean $e_{u,v}$ real / injected \\
-    \midrule
-    Cora   & 0.032--0.061   & 0.992  & 0.63--0.70 & 0.990 / 0.989 \\
-    WikiCS & 0.0015--0.0017 & 0.999  & 0.998      & 0.999 / 0.998 \\
-    PubMed & 0.00055--0.00062 & 0.9996 & 1.000    & 0.9995 / 0.9995 \\
-    \bottomrule
-  \end{tabular}
-  \end{center}
-  \vspace{-4pt}
-  {\scriptsize [run] Weights from the draft (bandwidth 1.0) on the frozen VAE $\mu$; seeds 1--5, 40\% injection; no GCN trained yet. Layer formula: PyG \texttt{GCNConv} documentation.\par}
-  \todo{What does this table mean for the design (scale of the weights, VAE collapse, issue \#4)? What do we change before the full run?}
+% 14 --------------------------------------------------------------------------
+%\begin{frame}{Ablations: $\tau$ and $\epsilon$}
+%  \figplaceholder{3.0cm}{accuracy at a fixed injection rate vs $\tau$ and vs $\epsilon$}
+%  \todo{What did changing $\tau$ / $\epsilon$ do, and does it match the intuition on the weights slide?}
+%\end{frame}
+\begin{frame}{Ablations: $\tau$ and $\epsilon$}
+  \figplaceholder{3.0cm}{Accuracy at a fixed injection rate vs. $\tau$ and vs. $\epsilon$}
+  \begin{itemize}
+    \item $\tau$ controls the sharpness of the similarity-based weighting:
+      \begin{itemize}
+        \item Low $\tau$: larger differences between similarity scores are amplified, concentrating weight on the most similar neighbors.
+        \item High $\tau$: weights become more uniform across neighbors.
+      \end{itemize}
+    \item $\epsilon$ controls how strong the influence of the VAE is. A lower $\epsilon$ means a higher influence of the VAE
+    %\item The observed trends are consistent with the intuition from the weighting formulation: the temperature determines how selectively information is weighted.
+  \end{itemize}
 \end{frame}
 
-% 14 --------------------------------------------------------------------------
-\begin{frame}{Ablations: $\tau$ and $\epsilon$}
-  \figplaceholder{3.0cm}{accuracy at a fixed injection rate vs $\tau$ and vs $\epsilon$}
-  \todo{What did changing $\tau$ / $\epsilon$ do, and does it match the intuition on the weights slide?}
-\end{frame}
 
 % 15 --------------------------------------------------------------------------
 \begin{frame}{Status (Use if Experiments Are Incomplete)}

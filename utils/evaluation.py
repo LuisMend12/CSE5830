@@ -44,7 +44,8 @@ def train_and_evaluate(
     epochs=200,
     learning_rate=0.01,
     weight_decay=5e-4,
-    patience=50
+    patience=50,
+    return_val_accuracy=False
 ):
     """
     Train a semi-supervised node classification model
@@ -66,7 +67,9 @@ def train_and_evaluate(
                   before early stopping.
 
     Returns:
-        Test accuracy of the best validation model.
+        Test accuracy of the best validation model, or
+        (test accuracy, best validation accuracy) if
+        return_val_accuracy is True (for hyperparameter tuning).
     """
 
     optimizer = torch.optim.Adam(
@@ -160,6 +163,10 @@ def train_and_evaluate(
             data.y,
             data.test_mask
         )
+
+    # Hyperparameter tuning must select on validation, never test
+    if return_val_accuracy:
+        return test_accuracy, best_val_accuracy
 
     return test_accuracy
 
