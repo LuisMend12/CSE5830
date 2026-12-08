@@ -21,7 +21,7 @@ What has been done on the project, newest first. Each entry records what was don
   | PubMed | +0.1 (3/5) | 0.0 (2/5) | +0.1 (4/5) | +0.1 (4/5) | +0.1 (5/5) |
 
   - ε = 1 minus standard GCN (pp), at 0/10/20/40/100%: WikiCS +3.0 / +6.2 / +8.1 / +11.3 / +17.9; PubMed +1.5 / +3.3 / +4.6 / +6.3 / +9.4. These are almost the same as the ε = 0.1 gaps.
-  - **Fact:** on all three datasets, the gap over `GCNConv` is already there with uniform weights. The VAE weighting changes accuracy by at most about 0.4 pp, with no consistent sign. (What this means for the method is for us to write on the slides.)
+  - **Fact:** on all three datasets, the gap over `GCNConv` is already there with uniform weights. Paired by seed, the VAE weighting changes accuracy by at most 0.4 pp (WikiCS), 0.2 pp (PubMed) and 1.2 pp (Cora) at any rate, with no consistent sign. (What this means for the method is for us to write on the slides.)
   - **Noise floor:** the standard GCN, identical code in both runs, differed by up to 0.5 pp (WikiCS) and 0.25 pp (PubMed) per seed between runs, but by 0 on Cora. So ε differences of that size can't be told apart from run-to-run variation. The cause hasn't been measured; CUDA nondeterminism is a likely candidate (#7).
   - Slides: the "Other Datasets" figure now has the ε = 1 curve on all three panels. The cross-dataset table has a control row and a paired ε = 0.1 − ε = 1 row per dataset. The setup slide says the control ran on all three.
   - Resolves the "ε = 1 control only on Cora" open point in the entry below. Results are in `results/server_2026-12-07_multi_eps1/` locally and are not committed.

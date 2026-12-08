@@ -77,6 +77,8 @@ Paired by seed, ε = 0.1 minus the ε = 1 control (same layer, uniform weights) 
 
 ## Repository layout
 
+Main folders and files; package `__init__.py` files, placeholders and tool state are not listed.
+
 ```
 CSE5830/
 ├── README.md
