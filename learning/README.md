@@ -14,6 +14,7 @@ Each topic gets its own file. A file covers:
 - [autoencoder-plan.md](autoencoder-plan.md): the autoencoder split into 4 parts and their hand-offs (issues #2–#5)
 - [variational-weights.md](variational-weights.md): proposed extension that treats edge trust as a latent variable with a VAE-style posterior (concepts + open design questions)
 - [control-analysis.md](control-analysis.md): what the ε = 1 control is, how the standard GCN and weighted layers differ, and the open questions on where the advantage comes from
+- [symmetric-vae-layer.md](symmetric-vae-layer.md): proposed design: a symmetric `GCNConv`-style layer with VAE edge weights in every model (concepts, PyG API, open decisions, where the code connects)
 - [concepts.md](concepts.md): what we need to know from the class for each part of the project, with lecture pages and MIT readings
 - [notation.md](notation.md): definitions of every symbol used in the project
 - [resources.md](resources.md): reading for each part of the project (MIT OCW first, then CSE 5830 course files)

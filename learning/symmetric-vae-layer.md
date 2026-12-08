@@ -1,0 +1,92 @@
+# Design: a Symmetric (GCNConv-Style) Layer with VAE Edge Weights
+
+> **Status: design open (proposal).** Luis proposed keeping the VAE in every model and replacing the weighted layer with a symmetric, `GCNConv`-style layer, so that the comparison with the standard GCN differs only in the weights (issue #3). This note collects the concepts, the library API and the **open design decisions**. The formula for the edge weights, the layer, and the control are ours to design and write; record decisions in [log.md](log.md). Background on the current layers: [control-analysis.md](control-analysis.md). Symbols: [notation.md](notation.md).
+
+## Concept: down-weighting by degree
+
+In `GCNConv`, the message from $u$ to $v$ is scaled by
+
+$$\frac{1}{\sqrt{d_v+1}} \cdot \frac{1}{\sqrt{d_u+1}}$$
+
+The first factor depends only on the receiver $v$, so it's the same for all of $v$'s neighbors. The second depends on the **sender** $u$: the more connections $u$ has, the smaller its weight. A neighbor with very many connections (a hub) is **down-weighted**: its message counts for less.
+
+**Example** (made up): $v$ has 3 neighbors with degrees 1, 4 and 24, so the first factor is $1/\sqrt 4 = 0.5$.
+
+| Neighbor | $d_u$ | $1/\sqrt{d_u+1}$ | Weight in `GCNConv` | Weight in the mean (control) |
+|---|---|---|---|---|
+| A | 1 | 0.71 | 0.35 | 0.33 |
+| B | 4 | 0.45 | 0.22 | 0.33 |
+| C | 24 | 0.20 | 0.10 | 0.33 |
+
+**Why GCN does this:**
+- **Specificity:** a node connected to almost everything says little about any single neighbor.
+- **Balance:** without it, hubs would push their features at full strength into all their neighbors.
+
+The VAE weights are also a form of down-weighting, but by **similarity** instead of degree. Degree-based down-weighting reduces the influence of hubs; similarity-based down-weighting is meant to reduce the influence of suspicious (possibly fake) neighbors.
+
+## Concept: what the symmetric form does and doesn't add
+
+- **Stability is not the difference.** The mean normalization $D^{-1}A$ (the "random-walk" form) has the same eigenvalues as $D^{-1/2} A D^{-1/2}$, because the two are similar matrices: $D^{-1}A = D^{-1/2}(D^{-1/2} A D^{-1/2})D^{1/2}$. Its rows also sum to 1, so it's a stochastic matrix with spectral radius 1. Repeated averaging doesn't blow up either.
+- **What actually differs between the current layers:**
+  - only `GCNConv` down-weights by the sender's degree;
+  - the weighted layer has a separate self term $W_{\text{self}} h_v$;
+  - `GCNConv` has a bias.
+- **Asymmetry:** the spectral derivation assumes a symmetric weighted adjacency ($e_{u,v} = e_{v,u}$). $p(u \mid v)$ is a distribution over $v$'s neighbors, so in general $p(u \mid v) \neq p(v \mid u)$. Plugging it into a symmetric normalization doesn't carry the spectral justification over directly.
+
+## Library documentation: `GCNConv` with edge weights
+
+From the PyG documentation, with edge weight $e_{u,v}$ on the edge from $u$ to $v$:
+
+$$h_v' = \Theta^{\top} \sum_{u \in \mathcal N(v) \cup \{v\}} \frac{e_{u,v}}{\sqrt{\hat d_u\, \hat d_v}}\; h_u, \qquad \hat d_v = 1 + \sum_{u \in \mathcal N(v)} e_{u,v}$$
+
+- Self-loops get weight 1 by default (`fill_value`; 2 with `improved=True`).
+- With no edge weights ($e_{u,v} = 1$), $\hat d_v = d_v + 1$: the standard GCN.
+- Call: `conv(x, edge_index, edge_weight)`, where `edge_weight` is a 1-D float tensor of shape `[num_edges]`, in the same order as the columns of `edge_index`.
+
+So in this design, **the VAE enters only through $e_{u,v}$**, and the library applies the symmetric normalization.
+
+## Open design decisions (ours)
+
+1. **Which VAE quantity?** μ only (as now), or also σ²? σ² is what only a VAE provides; e.g. should an edge between nodes with uncertain embeddings get less trust?
+2. **Similarity or probability?** Use a similarity $s(v,u)$ directly as $e_{u,v}$, or the per-node distribution $p(u \mid v)$? Work out $\hat d_v$ for each. With $p(u \mid v)$ every node's incoming weights sum to 1: what happens to $\hat d_v$, and what's left of the symmetric normalization?
+3. **Symmetric or not?** RBF on $\lVert z_v - z_u\rVert$ is symmetric; $p(u \mid v)$ isn't. Which fits this layer?
+4. **Self-loop weight:** it stays 1 by default and isn't derived from the VAE. Is that what we want?
+5. **The control.** With the VAE in every model, the ε = 1 control (which switches the VAE off) no longer applies. We still need a comparison that shows whether the VAE's *information* helps: keep the VAE in the pipeline and the weight computation identical, but remove what the embeddings mean. What could we do to $z$ after training so the weights are computed the same way but no longer carry information about which edges are real?
+6. **Fairness check.** With our choices, list everything that differs between the standard GCN, our model and our control. Is it *only* the weights?
+
+## Implementation: where things connect
+
+The pipeline already delivers the VAE embeddings to the model ([experiments/robustness_experiment.py](../experiments/robustness_experiment.py)):
+
+```
+vae.encode(data.x)  →  mu  →  embeddings      (frozen, one row per node)
+                                   ↓
+train_and_evaluate(model=..., embeddings=embeddings, ...)
+                                   ↓
+model(x, edge_index, embeddings)              (utils/evaluation.py passes it into forward)
+```
+
+Any model with `forward(self, x, edge_index, embeddings)` gets the frozen μ for every node and the current noisy `edge_index`. `WeightedGCN.forward` ([models/weighted_gcn.py](../models/weighted_gcn.py)) already follows this pattern.
+
+**API pieces (documentation):**
+- `torch_geometric.nn.GCNConv(in_channels, out_channels)`, as in [models/standard_gcn.py](../models/standard_gcn.py).
+- `source, target = edge_index`; then `embeddings[source]` and `embeddings[target]` give each edge's endpoint embeddings, each of shape `[num_edges, latent_dim]`.
+- `torch.norm(a - b, dim=1)`: per-edge distance.
+- `F.cosine_similarity(a, b, dim=1)`: per-edge cosine similarity.
+- `torch_geometric.utils.softmax(values, index)`: per-node softmax, only if a per-node distribution is wanted.
+- The embeddings are frozen, so `edge_weight` needs no gradient unless we add learnable parameters to it.
+
+**Pieces to write (ours):**
+1. A function `(embeddings, edge_index) → edge_weight`: our $e_{u,v}$ formula.
+2. A model class: 2 `GCNConv` layers; `forward(x, edge_index, embeddings)` calls the function and passes `edge_weight` to both layers.
+3. Wiring: one more model block in the experiment loop next to the standard and weighted ones, with `set_seed(seed)`, the same `train_and_evaluate` call, and a new `"model"` name in `results.append`.
+4. Our control: the same model with embeddings whose information is removed (decision 5).
+
+## ✦ Build checkpoint (pending)
+
+Before writing code, write down the formula for $e_{u,v}$:
+- Which VAE quantity, and through what similarity?
+- Is it symmetric?
+- What does $\hat d_v$ look like with it?
+
+A few lines of reasoning is enough. Claude gives feedback on the reasoning; then we write the function and model, Claude reviews the code and runs it on nitro.
