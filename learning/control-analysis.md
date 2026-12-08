@@ -57,7 +57,7 @@ Luis asked why the standard GCN uses both degrees and why the uniform/weighted l
 In matrix form the layer multiplies by $\tilde D^{-1/2}\tilde A\,\tilde D^{-1/2}$, with $\tilde A = A + I$ (adjacency with self-loops) and $\tilde D$ its degree matrix. Splitting $\tilde D^{-1}$ into two halves, one on each side, gives $1/\sqrt{(d_v+1)(d_u+1)}$ for the message from $u$ to $v$. Reasons for this form (Kipf & Welling, 2017):
 
 1. **Origin in spectral graph theory.** GCN simplifies filters based on the *normalized graph Laplacian* $I - D^{-1/2} A D^{-1/2}$, the symmetric form used in spectral graph theory. The symmetric normalization carries over.
-2. **Stability when stacking layers.** The symmetric matrix has eigenvalues in $(-1, 1]$, so repeated multiplication across layers doesn't make features blow up or vanish. The `+1` from the self-loop is Kipf & Welling's "renormalization trick", added for this.
+2. **Stability when stacking layers.** With a self-loop on every node, no connected component is bipartite, so the eigenvalues of $\tilde D^{-1/2}\tilde A\,\tilde D^{-1/2}$ lie in $(-1, 1]$ (without self-loops the bound is $[-1, 1]$). Repeated multiplication by this operator therefore can't amplify features; with learned weight matrices in between, feature scale also depends on training. The `+1` from the self-loop is Kipf & Welling's "renormalization trick", added for this.
 3. **The sender's degree matters too.** A neighbor connected to many nodes gets a smaller weight. Example (made up): $v$ has 2 neighbors, $a$ with degree 1 and $b$ with degree 99, so $d_v + 1 = 3$.
    - $a$: $1/\sqrt{3 \cdot 2} \approx 0.41$
    - $b$: $1/\sqrt{3 \cdot 100} \approx 0.058$

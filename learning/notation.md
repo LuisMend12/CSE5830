@@ -49,6 +49,20 @@ Every symbol used in the project README and these notes. New symbols get added h
 | $\phi$ | Parameters of that inference network (distinct from the autoencoder parameters $\theta$). |
 | $\mathbb{E}_q[\cdot]$ | Expectation under the distribution $q$. |
 
+## Layers and the symmetric-layer proposal (see [control-analysis.md](control-analysis.md), [symmetric-vae-layer.md](symmetric-vae-layer.md))
+
+| Symbol | Meaning |
+|---|---|
+| $h_v$, $h_v'$ | Representation of node $v$ entering a layer, and after it. In the first layer $h_v = x_v$. |
+| $d_v$ | Degree of node $v$ (number of neighbors) in the current graph, injected edges included. |
+| $W$, $b$ | Weight matrix and bias of a `GCNConv` layer. |
+| $W_{\text{self}}$, $W_{\text{nbr}}$ | Separate weight matrices for the node's own features and for the aggregated neighbor messages in the weighted layer (no bias). |
+| $\Theta$ | Weight matrix of `GCNConv` in PyG's documentation notation (same role as $W$). |
+| $A$, $D$ | Adjacency matrix and diagonal degree matrix of the graph. |
+| $\tilde A$, $\tilde D$ | $\tilde A = A + I$ (self-loop on every node) and its degree matrix. |
+| $e_{u,v}$ | Edge weight on the edge from $u$ to $v$ passed to `GCNConv` as `edge_weight`. In the proposal it would be computed from the VAE embeddings; the formula is an open design decision. |
+| $\hat d_v$ | Weighted degree used by `GCNConv`: $\hat d_v = 1 + \sum_{u \in \mathcal N(v)} e_{u,v}$ (the $1$ is the self-loop's weight). |
+
 ## Open notation
 
 - **"Importance correction"** (named in the ablation) isn't defined in the README yet. We'll add it here once we decide what it means.

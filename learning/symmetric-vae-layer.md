@@ -18,15 +18,17 @@ The first factor depends only on the receiver $v$, so it's the same for all of $
 | B | 4 | 0.45 | 0.22 | 0.33 |
 | C | 24 | 0.20 | 0.10 | 0.33 |
 
-**Why GCN does this:**
-- **Specificity:** a node connected to almost everything says little about any single neighbor.
+**Why GCN does this (motivation, not a property the formula guarantees):**
+- **Specificity:** the intuition is that a node connected to almost everything says little about any single neighbor.
 - **Balance:** without it, hubs would push their features at full strength into all their neighbors.
 
-The VAE weights are also a form of down-weighting, but by **similarity** instead of degree. Degree-based down-weighting reduces the influence of hubs; similarity-based down-weighting is meant to reduce the influence of suspicious (possibly fake) neighbors.
+The formula itself only fixes the arithmetic: a neighbor's weight shrinks as $1/\sqrt{d_u+1}$. Whether that helps on a given graph is an empirical question.
+
+The VAE weights are also a form of down-weighting, but by **similarity** instead of degree. The *intended* effects differ: degree-based down-weighting aims to reduce the influence of hubs, and similarity-based down-weighting aims to reduce the influence of suspicious (possibly fake) neighbors. Whether the similarity weights achieve that is what issue #5 measures.
 
 ## Concept: what the symmetric form does and doesn't add
 
-- **Stability is not the difference.** The mean normalization $D^{-1}A$ (the "random-walk" form) has the same eigenvalues as $D^{-1/2} A D^{-1/2}$, because the two are similar matrices: $D^{-1}A = D^{-1/2}(D^{-1/2} A D^{-1/2})D^{1/2}$. Its rows also sum to 1, so it's a stochastic matrix with spectral radius 1. Repeated averaging doesn't blow up either.
+- **Stability is not the difference.** For an undirected graph where every node has at least one neighbor (so $D$ is invertible), the mean normalization $D^{-1}A$ (the "random-walk" form) has the same eigenvalues as $D^{-1/2} A D^{-1/2}$, because the two are similar matrices: $D^{-1}A = D^{-1/2}(D^{-1/2} A D^{-1/2})D^{1/2}$. Both have all eigenvalues in $[-1, 1]$. $D^{-1}A$ is also row-stochastic (rows sum to 1), so applying it repeatedly can't grow the $\infty$-norm of the features. This is a statement about the aggregation operator only; with the learned weight matrices in between, feature scale also depends on training. Nodes with no neighbors are a separate case (no neighbor term at all).
 - **What actually differs between the current layers:**
   - only `GCNConv` down-weights by the sender's degree;
   - the weighted layer has a separate self term $W_{\text{self}} h_v$;
@@ -48,7 +50,7 @@ So in this design, **the VAE enters only through $e_{u,v}$**, and the library ap
 ## Open design decisions (ours)
 
 1. **Which VAE quantity?** μ only (as now), or also σ²? σ² is what only a VAE provides; e.g. should an edge between nodes with uncertain embeddings get less trust?
-2. **Similarity or probability?** Use a similarity $s(v,u)$ directly as $e_{u,v}$, or the per-node distribution $p(u \mid v)$? Work out $\hat d_v$ for each. With $p(u \mid v)$ every node's incoming weights sum to 1: what happens to $\hat d_v$, and what's left of the symmetric normalization?
+2. **Similarity or probability?** Use a similarity $s(v,u)$ directly as $e_{u,v}$, or the per-node distribution $p(u \mid v)$? Work out $\hat d_v$ for each. One consequence follows directly from the formulas above: with $p(u \mid v)$, every node's incoming weights sum to 1, so $\hat d_v = 1 + 1 = 2$ for every node with incoming edges. The symmetric factor then becomes the same constant $1/\sqrt{2 \cdot 2} = 1/2$ everywhere, so the layer no longer down-weights by degree. Is that what we want, and if not, which choice of $e_{u,v}$ keeps a degree effect?
 3. **Symmetric or not?** RBF on $\lVert z_v - z_u\rVert$ is symmetric; $p(u \mid v)$ isn't. Which fits this layer?
 4. **Self-loop weight:** it stays 1 by default and isn't derived from the VAE. Is that what we want?
 5. **The control.** With the VAE in every model, the ε = 1 control (which switches the VAE off) no longer applies. We still need a comparison that shows whether the VAE's *information* helps: keep the VAE in the pipeline and the weight computation identical, but remove what the embeddings mean. What could we do to $z$ after training so the weights are computed the same way but no longer carry information about which edges are real?
