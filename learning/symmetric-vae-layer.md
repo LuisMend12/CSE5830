@@ -99,6 +99,51 @@ Luis asked whether the VAE is doing the work now.
 
 Optionally, the collapse checks (#4) and the per-node separation (#5) help explain the result either way.
 
+## First draft (Luis, 2026-12-08) and review
+
+Luis's first draft, recorded here so both of us can see it:
+
+```python
+def compute_edge_weights(mu, edge_index, bandwidth=1.0):
+    src, dst = edge_index
+    z_src = mu[src]
+    z_dst = mu[dst]
+    dist_sq = ((z_src - z_dst) ** 2).sum(dim=-1)          # squared Euclidean distance
+    edge_weight = torch.exp(-dist_sq / (2 * bandwidth**2)) # nonnegative, symmetric RBF
+    return edge_weight
+
+class WeightedGCN(torch.nn.Module):
+    def __init__(self, in_channels, hidden_channels, out_channels):
+        super().__init__()
+        self.conv1 = GCNConv(in_channels, hidden_channels)
+        self.conv2 = GCNConv(hidden_channels, out_channels)
+
+    def forward(self, x, edge_index, edge_weight):
+        x = self.conv1(x, edge_index, edge_weight)
+        x = F.relu(x)
+        x = F.dropout(x, p=0.5, training=self.training)
+        x = self.conv2(x, edge_index, edge_weight)
+        return F.log_softmax(x, dim=-1)
+```
+
+**Answers implied by the draft (build checkpoint):**
+- **Q1:** μ only.
+- **Q2:** RBF on squared distance. It's non-negative, which `GCNConv` needs: negative weights could make $\hat d_v \le 0$, and the square root breaks.
+- **Q3:** symmetric, since swapping `src`/`dst` gives the same distance.
+- **Q4:** $\hat d_v$ still varies, because weights don't sum to 1 per node, so the degree down-weighting stays.
+
+**Review (Claude): issues to fix (ours to fix):**
+1. **`bandwidth=1.0` may make every weight ≈ 1.** The weight depends on $\lVert\mu_u - \mu_v\rVert^2$ relative to $2\cdot\text{bandwidth}^2$. The VAE's final KL is tiny (Cora 0.035, WikiCS 0.006, PubMed 0.001–0.002), and the KL grows with $\lVert\mu\rVert^2$. If distances are small compared with the bandwidth, all weights are ≈ 1, and the model is effectively the standard GCN. The existing code sets σ = mean distance, which adapts to scale. **Check:** the spread of `dist_sq` and `edge_weight` per dataset (see the diagnostic below).
+2. **`forward` doesn't match the experiment.** The training loop calls `model(x, edge_index, embeddings)` and passes μ as the third argument, not edge weights. The edges also change at every injection rate, so the weights must be computed for the current `edge_index`.
+3. **Name clash.** `WeightedGCN` already exists in [models/weighted_gcn.py](../models/weighted_gcn.py) and is exported in `models/__init__.py`. The old model still needs to run for comparison.
+4. **`log_softmax` at the end.** The loop uses `F.cross_entropy`, which applies log-softmax itself, and the other models return raw scores. A double log-softmax doesn't change the result, but it's inconsistent and breaks if the loss is changed.
+5. **Fairness:** dropout is hardcoded at `p=0.5`. The other models take it from the experiment settings, and every model should get its hyperparameters from the same place.
+6. **Usage comment:** `vae.encode(x, edge_index)` doesn't match this VAE, which is `encode(self, x)`: features only.
+7. **Not yet written:**
+   - the control (same model, uninformative embeddings);
+   - the wiring in the experiment loop;
+   - **design question:** `GCNConv` gives each self-loop weight 1 while these edge weights are ≤ 1. Is that intended?
+
 ## ✦ Build checkpoint (pending)
 
 Before writing code, write down the formula for $e_{u,v}$:
