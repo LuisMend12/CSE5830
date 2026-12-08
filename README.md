@@ -24,6 +24,8 @@ A standard GCN treats every observed edge as reliable, so spurious edges inject 
    $\tau$ controls how concentrated the distribution is, and $\epsilon > 0$ keeps every observed neighbor's probability positive.
 4. **Weighted GCN.** Aggregate neighbor messages weighted by $p(u \mid v)$. Self-loop messages are handled separately.
 
+> See [Status](#status-as-of-2026-12-07) for how the implementation differs from this plan.
+
 ### Models compared
 
 - Standard GCN (Kipf & Welling, 2017), the baseline
@@ -50,32 +52,55 @@ Random non-edges are added at rates of 0%, 10%, 20% and 40% of the original edge
 - **Ablations:** temperature $\tau$, uniform mixing $\epsilon$, correction weights
 - The validation split is used for model selection and for tuning $\epsilon$ and $\tau$; the test split is held out for the final numbers
 
-## Repository layout
+## Status (as of 2026-12-07)
 
-Planned structure, filled in as the project progresses:
+The plan above is the original proposal. What is implemented and has been run so far differs from it in several places. The details, numbers and open decisions are in [learning/log.md](learning/log.md) and on the slides ([presentation/final_slides.pdf](presentation/final_slides.pdf)).
+
+**Implemented (differs from the plan):**
+- **Embeddings:** a VAE (`models/vae.py`, 1433→256→64, MSE + KL). It is trained on the training-node features, and its frozen mean μ is used as $z_v$.
+- **Similarity:** RBF on Euclidean distance, $\exp(-d^2/2\sigma^2)$, with σ the mean distance over the current edges, instead of cosine. τ = 0.5 and ε = 0.1 are fixed, not tuned on validation.
+- **Weighted layer:** a separate self/neighbor linear layer without degree normalization, compared against PyG `GCNConv`.
+- **Protocol:** a stratified 60/20/20 split (seed 42), not the public split; injection rates 0–100% in steps of 10%; 5 seeds. The base graph has 5,278 unique undirected edges (the 5,429 above is the commonly cited figure).
+- **Datasets run:** Cora, WikiCS and PubMed (CiteSeer not run).
+
+**Results so far (test accuracy, mean over 5 seeds):**
+
+| Dataset | Standard GCN 0% → 100% | Weighted, ε = 0.1, 0% → 100% | Same layer, ε = 1 (uniform), 0% → 100% |
+|---|---|---|---|
+| Cora | 88.8 → 78.5 | 88.6 → 82.3 | 88.4 → 81.5 |
+| WikiCS | 81.6 → 63.9 | 84.6 → 81.6 | 84.6 → 81.7 |
+| PubMed | 88.1 → 79.1 | 89.7 → 88.6 | 89.7 → 88.4 |
+
+Paired by seed, ε = 0.1 minus the ε = 1 control (same layer, uniform weights) is at most 0.4 pp on WikiCS, 0.2 pp on PubMed and 1.2 pp on Cora at any rate, with no consistent sign. In seed 1 at 40% injection, injected edges get a higher mean weight than real ones on all three datasets. What this means for the research question is still being written up.
+
+**Open work:** a fair comparison where only the weighting differs (#3); protocol vs README (#2); VAE collapse check (#4); per-node separation of injected edges (#5); the ablation (#6); housekeeping (#7). The variational edge-weight extension is designed in [learning/variational-weights.md](learning/variational-weights.md) but not yet implemented.
+
+## Repository layout
 
 ```
 CSE5830/
 ├── README.md
-├── proposal/        # project proposal (LaTeX + PDF)
-├── src/             # models, data loading, edge injection
-├── experiments/     # experiment configs and run scripts
-├── results/         # logs, tables, plots
-└── report/          # final report and presentation
+├── environment.yml          # conda environment (Python 3.11, PyTorch 2.5.1, PyG 2.6.1)
+├── main.py                  # entry point: runs the robustness experiment
+├── models/                  # vae.py, weighted_gcn.py, standard_gcn.py
+├── utils/                   # graph utils + edge injection, custom split, training/evaluation, plots
+├── experiments/             # robustness_experiment.py (experiment loop)
+├── scripts/                 # download_data.py
+├── learning/                # shared study notes, notation, work log (learning/log.md)
+├── presentation/            # final slides (Beamer .tex + PDF) and figures
+└── results/                 # run outputs (not committed)
 ```
 
 ## Setup
 
-Python 3.10+ with PyTorch and PyTorch Geometric (which provides the Cora and CiteSeer loaders and the Planetoid split).
-
 ```sh
-python -m venv .venv
-.venv\Scripts\activate          # Windows
-# source .venv/bin/activate     # macOS / Linux
-pip install torch torch_geometric
+conda env create -f environment.yml
+conda activate cse5830
+python scripts/download_data.py   # downloads Cora and prints its statistics
+python main.py                    # runs the experiment; CSVs go to ./results
 ```
 
-See the [PyTorch Geometric install guide](https://pytorch-geometric.readthedocs.io/en/latest/install/installation.html) if you need CUDA builds.
+`environment.yml` installs the CPU build of PyTorch. For a GPU, install the matching CUDA build (see the [PyTorch Geometric install guide](https://pytorch-geometric.readthedocs.io/en/latest/install/installation.html)). Known setup issues are tracked in #7.
 
 ## Timeline
 
