@@ -8,7 +8,7 @@ What has been done on the project, newest first. Each entry records what was don
 
 ## 2026-12-07
 
-- ✅ **Codex review of the updated slides; fixes applied** (Luis + Claude). Codex found no number mismatches: all means, standard deviations, paired differences, win counts, weights, KL values and dataset stats match the CSVs and logs. Fixes: WikiCS and PubMed edge counts are now labeled undirected; the table caption went from `	iny` to `\scriptsize`, with the weight and KL lines moved to the Analysis slide; and the rerun gap is stated without a cause, since "GPU nondeterminism" hadn't been measured.
+- ✅ **Codex review of the updated slides; fixes applied** (Luis + Claude). Codex found no number mismatches: all means, standard deviations, paired differences, win counts, weights, KL values and dataset stats match the CSVs and logs. Fixes: WikiCS and PubMed edge counts are now labeled undirected; the table caption went from `\tiny` to `\scriptsize`, with the weight and KL lines moved to the Analysis slide; and the rerun gap is stated without a cause, since "GPU nondeterminism" hadn't been measured.
 
 - ✅ **ε = 1 control on WikiCS and PubMed** (Luis; run by Claude on nitro, GPU 2, from scratch). Same weighted layer with uniform weights $1/|\mathcal{N}(v)|$, otherwise identical to the multi-dataset run below: same seeds, split and injected edges. The launcher got an optional ε argument; with no argument it behaves as before. Run time: WikiCS 10 min, PubMed 14 min.
 
