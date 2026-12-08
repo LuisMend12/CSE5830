@@ -45,9 +45,20 @@ def calculate_neighbor_weights(
         minlength=embeddings.size(0)
     ).float()
 
-    uniform_weights = (
-        1.0 / degrees[target].clamp(min=1)
+    #uniform_weights = (
+    #    1.0 / degrees[target].clamp(min=1)
+    #)
+    
+    degree_weights = 1.0 / torch.sqrt(
+        degrees[source].clamp(min=1) *
+        degrees[target].clamp(min=1)
     )
+
+    # Normalize degree weights per target node
+    uniform_weights = degree_weights / torch.zeros_like(degrees).index_add(
+        0, target, degree_weights
+    )[target].clamp(min=1e-8)
+
 
     weights = (
         (1 - epsilon) * learned_weights
