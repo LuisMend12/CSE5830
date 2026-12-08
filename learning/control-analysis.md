@@ -1,6 +1,6 @@
-# Reading the Results: the ε = 1 Control and the Layer Advantage
+# Reading the Results: the ε = 1 Control and Where the Gain Comes From
 
-> **Status: open questions, no answers.** This note explains what the ε = 1 control is and how the compared layers differ, then lists the questions we need to answer for the slides and the report. The answers are ours to write; record them (and who decided) in [log.md](log.md). Symbols are defined in [notation.md](notation.md). Numbers come from the 2026-12-07 runs (see log.md and the slides).
+> **Status: open questions, no answers.** This note explains what the ε = 1 control is and how the compared layers differ, records what the runs show, and lists the questions we need to answer for the slides and the report. What the results *mean* is ours to write; record it (and who decided) in [log.md](log.md). Symbols are defined in [notation.md](notation.md). Numbers come from the 2026-12-07 runs (see log.md and the slides).
 
 ## Concept: what a control is
 
@@ -15,7 +15,7 @@ So "weighted beats standard" alone can't say which of the two causes the gain. T
 
 $$p(u \mid v) = (1-\epsilon)\,\mathrm{softmax}_u\big(s(v,u)/\tau\big) + \frac{\epsilon}{|\mathcal N(v)|} \;\xrightarrow{\;\epsilon = 1\;}\; \frac{1}{|\mathcal N(v)|}$$
 
-The VAE is still trained in the control run, but its similarities are multiplied by $1-\epsilon = 0$, so they never reach the GCN.
+The VAE is still trained in the control run, but its softmax weights are multiplied by $1-\epsilon = 0$. As long as those weights are finite (no NaN or inf, since 0 × NaN = NaN), they never reach the GCN.
 
 | Model | Layer | Weights | Compared with the next row, it isolates… |
 |---|---|---|---|
@@ -31,7 +31,7 @@ The VAE is still trained in the control run, but its similarities are multiplied
 
 ## Concept: how the two layers differ
 
-**Standard GCN** (PyG `GCNConv`), with $d_v$ the degree of $v$:
+**Standard GCN** (PyG `GCNConv` with its defaults: self-loops added, symmetric normalization, bias), with $d_v$ the degree of $v$:
 
 $$h_v' = W \sum_{u \in \mathcal N(v) \cup \{v\}} \frac{1}{\sqrt{(d_v+1)(d_u+1)}}\, h_u + b$$
 
@@ -43,27 +43,32 @@ $$h_v' = W_{\text{self}}\, h_v + W_{\text{nbr}} \sum_{u \in \mathcal N(v)} p(u \
 |---|---|---|
 | Node's own features | In the same sum as the neighbors, same $W$ (self-loop) | Separate term, own matrix $W_{\text{self}}$ |
 | Weight on self | $1/(d_v+1)$ | No weight: the self term is added on its own, whatever the degree |
-| Neighbor weights | $1/\sqrt{(d_v+1)(d_u+1)}$, which also depends on the neighbor's degree | $p(u \mid v)$; sums to 1 for each node |
+| Neighbor weights | $1/\sqrt{(d_v+1)(d_u+1)}$, which also depends on the neighbor's degree | $p(u \mid v)$; sums to 1 over the incoming edges of each node that has at least one (a node with no incoming edges gets no neighbor term) |
 | Bias | yes | no |
 
 Self-loops are removed from the graph in `prepare_graph` ([utils/graph_utils.py](../utils/graph_utils.py)). `GCNConv` adds its own self-loop back.
 
-## What the results establish (facts)
+## What the runs show (observations)
 
-- On Cora, WikiCS and PubMed, ε = 0.1 and the ε = 1 control are close. Paired by seed, the difference is at most 0.4 / 0.2 / 1.2 pp at any rate, with no consistent sign. **So the advantage over the standard GCN is not from the VAE weighting.**
-- It comes from something in the layer, but **which of the differences in the table above matters hasn't been tested.**
-- On WikiCS and PubMed, the control is already ahead at 0% injection: +3.0 and +1.5 pp.
+- **ε = 0.1 vs the ε = 1 control** (same layer): close on Cora, WikiCS and PubMed. Paired by seed, the mean difference is at most 0.4 / 0.2 / 1.2 pp (WikiCS / PubMed / Cora) at any rate, with no consistent sign.
+- **The ε = 1 control vs the standard GCN** (different layers): the control is more accurate on WikiCS and PubMed at every rate (WikiCS up to +17.9 pp). It's already ahead at 0% injection: +3.0 and +1.5 pp.
+- **Run-to-run variation:** the standard GCN, same code and seeds, differed by up to 0.5 pp (WikiCS) and 0.25 pp (PubMed) per seed between two runs. On Cora it reproduced exactly. That is about as large as some of the ε differences above.
+- **Weights vs similarity:** in seed 1 at 40%, injected edges have lower mean similarity but higher mean weight than real ones, on all three datasets. These are global means, not per node.
+
+**What these observations mean is open** (questions below). In particular, these are **hypotheses, not established results**:
+- (H1) "the VAE weighting adds ~nothing";
+- (H2) "the gain over the standard GCN comes from the layer". The layer differs in three ways at once, and only one τ/ε setting was run.
 
 ## Code trace: is the control a clean test? (2026-12-08)
 
-Luis asked to confirm from the code that, with the VAE switched off, the layer is what's left. Claude traced it. The result is yes.
+Luis asked to confirm from the code that, with the VAE switched off, only the layer differs from the standard GCN. Claude traced it. The result is yes, with the caveats below.
 
 **1. The VAE has exactly one path into the model.**
 - Both models get the raw features `data.x` as input, not the VAE embeddings ([experiments/robustness_experiment.py](../experiments/robustness_experiment.py), `features=data.x` in both `train_and_evaluate` calls).
 - The embeddings μ are used only in `WeightedGCN.forward`, which passes them to `calculate_neighbor_weights` ([models/weighted_gcn.py](../models/weighted_gcn.py), lines 169–174). `train_and_evaluate` only hands them to `model(...)`.
 - In that function they become distances, then the RBF similarity, then the softmax `learned_weights`. These reach the result only through `(1 - epsilon) * learned_weights` (line 53).
 
-**2. ε = 1 cuts that path exactly.**
+**2. ε = 1 cuts that path** for finite `learned_weights` (there's no NaN guard in the code).
 - `(1 - 1) * learned_weights = 0`, so `weights = uniform_weights = 1/degree` (lines 48–54).
 - The control launcher passes `epsilon=1.0` to `run_experiments`, which passes it to `WeightedGCN(epsilon=…)` and then to `calculate_neighbor_weights`.
 
@@ -73,37 +78,38 @@ Luis asked to confirm from the code that, with the VAE switched off, the layer i
 - `set_seed(seed)` runs before each model is built.
 - Same hidden size, dropout, learning rate, weight decay and early stopping.
 
-| Comparison | Only difference | Result | Shows |
-|---|---|---|---|
-| ε = 0.1 vs ε = 1 | VAE weights vs uniform weights | ≈ equal (≤ 0.4 / 0.2 / 1.2 pp, WikiCS / PubMed / Cora) | The VAE weighting adds ~nothing |
-| ε = 1 vs standard GCN | `WeightedGCNLayer` vs `GCNConv` | control ahead (WikiCS up to +17.9 pp) | The advantage is in the layer |
+| Comparison | Only difference | Observed |
+|---|---|---|
+| ε = 0.1 vs ε = 1 | VAE weights vs uniform weights | close (≤ 0.4 / 0.2 / 1.2 pp, WikiCS / PubMed / Cora) |
+| ε = 1 vs standard GCN | `WeightedGCNLayer` vs `GCNConv` | control more accurate on WikiCS / PubMed (up to +17.9 pp) |
 
-**Limits of what the trace shows**
-1. **"The layer" covers three changes:** the separate self term, mean instead of symmetric normalization, and no bias. The trace can't say which one matters (Q3 below).
-2. **Only τ = 0.5 was tested.** The RBF similarity lies in (0, 1], so $s/\tau \in (0, 2]$. The largest possible ratio between two neighbors' softmax weights is $e^2 \approx 7.4$. In the runs, similarities mostly lie around 0.5–0.66, so actual ratios are much smaller. "The weighting adds nothing" is shown for this setting only, not for the weighting idea in general. The README's τ/ε tuning on validation would test other settings.
-3. **Noise:** on WikiCS and PubMed, the standard GCN differed by up to 0.5 / 0.25 pp per seed between two runs with the same code and seeds. Smaller ε differences can't be told apart from that.
+**Limits**
+1. **"The layer" is three changes bundled:** the separate self term, mean instead of symmetric normalization, and no bias. The comparison can't say which, if any, matters (Q3 below).
+2. **Only τ = 0.5, ε = 0.1 was run.**
+   - The RBF similarity lies in (0, 1], so $s/\tau \in (0, 2]$. The largest possible ratio between two neighbors' **softmax** weights (before mixing with ε) is $e^2 \approx 7.4$.
+   - The **final** weights $(1-\epsilon)\,\mathrm{softmax} + \epsilon/|\mathcal N(v)|$ mix in a uniform part, so their ratio is at most that.
+   - In the runs, mean similarities were around 0.5–0.66; individual similarities aren't bounded by that range.
+   - The README's τ/ε tuning on validation would test other settings.
+3. **Noise:** run-to-run variation (above) is about as large as some of the ε differences.
 
 ## Does this mean the VAE method doesn't work? (2026-12-08)
 
-Luis asked whether the VAE method is "not working at all", with the advantage not coming from it. This is feedback on that reasoning, separating what the evidence supports from what it doesn't. The conclusion for the report is ours to write.
+Luis asked whether the VAE method is "not working at all", with the advantage not coming from it. This is feedback on that reasoning: what the evidence can and can't support. The conclusion for the report is ours to write.
 
-**Supported by the runs:**
-- **The weighting adds almost nothing** in the configuration we ran (frozen μ, RBF, τ = 0.5, ε = 0.1). Replacing it with uniform weights changes accuracy by at most 0.4 / 0.2 / 1.2 pp (WikiCS / PubMed / Cora).
-- **The advantage over the standard GCN doesn't come from the VAE.** It's already there with the VAE switched off, so it comes from the layer.
-- **The weights don't single out fake edges:** injected edges get a higher mean weight than real ones (seed 1, 40%, all three datasets).
+**Consistent with the runs, but not established:**
+- (H1) In the configuration we ran (frozen μ, RBF, τ = 0.5, ε = 0.1), the VAE weighting adds little: replacing it with uniform weights changed accuracy by at most 0.4 / 0.2 / 1.2 pp, within or near run-to-run variation.
+- (H2) The gain over the standard GCN is already present with the VAE switched off. Which layer difference (if any single one) drives it is untested.
 
-**Not supported yet:**
-- **"The VAE idea doesn't work"** goes further than the evidence. Only one setting was tested. With RBF similarity in (0, 1] and τ = 0.5, the weights can't move far from uniform. So the runs can't tell apart two explanations:
-  - **(a)** the VAE embeddings carry no useful signal about which edges are fake;
-  - **(b)** the signal exists, but this weighting formula is too flat to use it.
-- **Measuring the signal directly would separate (a) from (b),** without the GCN: do injected edges get lower similarity than a node's real edges? That's the per-node rank / AUROC in issue #5. The global means hint at some signal (similarity 0.66 real vs 0.50 injected on WikiCS), but the weights don't follow it.
-- **The VAE may be weak itself:** the final KL is tiny on all three datasets, a possible sign of posterior collapse (issue #4). A collapsed VAE would explain (a) for *this* VAE, not for the approach.
+**Not supported by the runs:**
+- "A VAE can't help here" goes beyond the evidence: only one setting was tested, and at τ = 0.5 the weights can't move far from uniform. Two of the possible explanations:
+  - **(a)** the VAE embeddings carry little signal about which edges are injected;
+  - **(b)** a signal exists, but this weighting formula is too flat to use it.
+- **Evidence relevant to (a) vs (b):**
+  - The per-node rank / AUROC of the similarity in issue #5 measures whether injected edges score lower within each node, without involving the GCN. It's evidence for or against (a). It isn't decisive on its own (other explanations exist, e.g. the layer's sensitivity to the weights).
+  - The global means hint at some signal (similarity 0.66 real vs 0.50 injected on WikiCS, seed 1, 40%).
+- **The VAE's state:** the final KL is small on all three datasets. That is consistent with posterior collapse but doesn't prove it; the latent checks in issue #4 would add evidence.
 
-**Scope of the claim:**
-- *Defensible:* "This implementation of VAE-guided weighting didn't improve robustness; the observed gain came from the layer."
-- *Not yet defensible:* "Using a VAE can't work."
-
-A negative result with a clean control is a legitimate finding for the report: the experiment caught that the method's apparent gain came from elsewhere. How to frame it, and whether to do #5 or test other τ values before Dec 16, is our decision.
+How to frame this in the report, and whether to do #4 / #5 or test other τ values before Dec 16, is our decision.
 
 ## Open questions (ours to answer)
 
@@ -114,10 +120,10 @@ A negative result with a clean control is a legitimate finding for the report: t
    What happens to each as the number of random neighbors grows?
 2. **Look at the 0% column.** On WikiCS and PubMed, the control beats the standard GCN with no injected edges. What does that say about whether the advantage is only about resisting fake edges? How does the gap change from 0% to 100%?
 3. **Design the test.** For each candidate explanation (the separate self term, the mean vs symmetric normalization, the bias), which single-change model would confirm or rule it out? This is the same question as the fair comparison in issue #3.
-4. **Is τ = 0.5 a fair test of the weighting?** Given the bound in limit 2 above, how different can the weights at ε = 0.1 actually be from uniform? Which τ (and ε) values would you try?
-5. **Consequence for the method.** If the VAE weighting adds almost nothing on top of the layer, what does that mean for the research question, and for what the VAE (or the variational extension, [variational-weights.md](variational-weights.md)) would need to do differently?
-6. **If #5 shows the similarities *do* rank injected edges lower within each node,** which part of the pipeline would you suspect is losing that signal?
-7. **If #5 shows they *don't*,** what would you change about how the VAE is trained or what it sees? It currently sees only node features, never the graph.
+4. **Is τ = 0.5 a fair test of the weighting?** Given limit 2 above, how different can the weights at ε = 0.1 actually be from uniform? Which τ (and ε) values would you try?
+5. **Do H1 and H2 hold?** Given the noise and the single setting, what claim can we make, and what would we need to run to make a stronger one?
+6. **Consequence for the method.** If H1 holds, what does that mean for the research question, and for what the VAE (or the variational extension, [variational-weights.md](variational-weights.md)) would need to do differently?
+7. **Reading #5.** What would you conclude if the similarities *do* rank injected edges lower within each node, and what if they *don't*? Which parts of the pipeline (VAE training, what the VAE sees, τ, the layer) would each outcome point you to?
 
 ## Decisions
 
