@@ -48,6 +48,43 @@ $$h_v' = W_{\text{self}}\, h_v + W_{\text{nbr}} \sum_{u \in \mathcal N(v)} p(u \
 
 Self-loops are removed from the graph in `prepare_graph` ([utils/graph_utils.py](../utils/graph_utils.py)). `GCNConv` adds its own self-loop back.
 
+## Concept: why the two layers normalize differently (2026-12-08)
+
+Luis asked why the standard GCN uses both degrees and why the uniform/weighted layer doesn't.
+
+### Why `GCNConv` uses both degrees
+
+In matrix form the layer multiplies by $\tilde D^{-1/2}\tilde A\,\tilde D^{-1/2}$, with $\tilde A = A + I$ (adjacency with self-loops) and $\tilde D$ its degree matrix. Splitting $\tilde D^{-1}$ into two halves, one on each side, gives $1/\sqrt{(d_v+1)(d_u+1)}$ for the message from $u$ to $v$. Reasons for this form (Kipf & Welling, 2017):
+
+1. **Origin in spectral graph theory.** GCN simplifies filters based on the *normalized graph Laplacian* $I - D^{-1/2} A D^{-1/2}$, the symmetric form used in spectral graph theory. The symmetric normalization carries over.
+2. **Stability when stacking layers.** The symmetric matrix has eigenvalues in $(-1, 1]$, so repeated multiplication across layers doesn't make features blow up or vanish. The `+1` from the self-loop is Kipf & Welling's "renormalization trick", added for this.
+3. **The sender's degree matters too.** A neighbor connected to many nodes gets a smaller weight. Example (made up): $v$ has 2 neighbors, $a$ with degree 1 and $b$ with degree 99, so $d_v + 1 = 3$.
+   - $a$: $1/\sqrt{3 \cdot 2} \approx 0.41$
+   - $b$: $1/\sqrt{3 \cdot 100} \approx 0.058$
+   - self: $1/3$
+
+   A plain average would give each neighbor $1/3$. The intuition is that a hub's message is spread across many nodes, so it says less about any one of them.
+
+### Why the weighted layer (and the ε = 1 control) uses only $v$'s neighbors
+
+The method treats the weights as a **probability distribution over $v$'s neighbors**: that's how the README defines $p(u \mid v)$. A distribution must sum to 1 over $\mathcal N(v)$, and that forces normalization by the receiver only.
+- The softmax part sums to 1 over $\mathcal N(v)$.
+- The uniform part $1/|\mathcal N(v)|$ is the **uniform distribution** over $\mathcal N(v)$ and also sums to 1.
+- So the mixture sums to 1, and at ε = 1 only the uniform distribution is left: a mean over neighbors.
+
+The symmetric weights are not a distribution. In the example above they sum to about $0.41 + 0.058 + 0.33 \approx 0.80$, and the sum changes from node to node, because each weight also depends on the neighbor's degree $d_u$. They can't be read as "the probability that $v$ listens to $u$".
+
+| | Symmetric (`GCNConv`) | Uniform / $p(u \mid v)$ (weighted layer) |
+|---|---|---|
+| Weight from $u$ to $v$ | $1/\sqrt{(d_v+1)(d_u+1)}$ | $1/\lvert\mathcal N(v)\rvert$, or the VAE-based $p(u \mid v)$ |
+| Depends on | both degrees | only $v$'s neighbors |
+| Sums to 1 over $v$'s neighbors? | no | yes (for nodes with incoming edges) |
+| Origin | spectral derivation, stability across layers | the README's model: weights as a distribution over neighbors |
+
+So the normalization difference follows from the method's design choice to make the weights probabilities. That's one reason the two layers differ in more than the VAE. The same kind of averaging is used elsewhere, e.g. GraphSAGE's mean aggregator with a separate self term.
+
+**Class:** a softmax over neighbors as a Gibbs distribution, and the ε-mixture: [concepts.md](concepts.md) §8–9.
+
 ## What the runs show (observations)
 
 - **ε = 0.1 vs the ε = 1 control** (same layer): close on Cora, WikiCS and PubMed. Paired by seed, the mean difference is at most 0.4 / 0.2 / 1.2 pp (WikiCS / PubMed / Cora) at any rate, with no consistent sign.
@@ -124,6 +161,8 @@ How to frame this in the report, and whether to do #4 / #5 or test other τ valu
 5. **Do H1 and H2 hold?** Given the noise and the single setting, what claim can we make, and what would we need to run to make a stronger one?
 6. **Consequence for the method.** If H1 holds, what does that mean for the research question, and for what the VAE (or the variational extension, [variational-weights.md](variational-weights.md)) would need to do differently?
 7. **Reading #5.** What would you conclude if the similarities *do* rank injected edges lower within each node, and what if they *don't*? Which parts of the pipeline (VAE training, what the VAE sees, τ, the layer) would each outcome point you to?
+8. **Random injection and degrees.** Injection connects nodes regardless of degree. What does it do to $d_u$ for the fake neighbors and to $d_v$ for the receiver, and how does each normalization react?
+9. **Which normalization should both models share (#3)?** Could we keep $p(u \mid v)$ as a distribution and still compare it fairly with `GCNConv`, and which baseline would that need? Or could we put the VAE weights *into* `GCNConv` (e.g. as edge weights), and what happens then to reading $p(u \mid v)$ as a probability?
 
 ## Decisions
 
