@@ -144,6 +144,23 @@ class WeightedGCN(torch.nn.Module):
    - the wiring in the experiment loop;
    - **design question:** `GCNConv` gives each self-loop weight 1 while these edge weights are ≤ 1. Is that intended?
 
+### Diagnostic: spread of the draft's weights (2026-12-08, nitro)
+
+Luis's `compute_edge_weights` (bandwidth 1.0) was run exactly as drafted on the frozen VAE μ. μ was built as in the experiment: same split, seeds 1–5, VAE settings and injected edges. No GCN was trained. Ranges over the 5 seeds, at 40% injection:
+
+| Dataset | mean $\lVert\mu\rVert^2$ | median $\lVert\mu_u-\mu_v\rVert^2$ | weight p5 / median | share of weights > 0.99 | mean weight real / injected |
+|---|---|---|---|---|---|
+| Cora | 0.032–0.061 | 0.015–0.017 | 0.973–0.978 / 0.992 | 0.63–0.70 | 0.990 / 0.989 |
+| WikiCS | 0.0015–0.0017 | 0.0015–0.0017 | 0.997 / 0.999 | 0.998 | 0.999 / 0.998 |
+| PubMed | 0.00055–0.00062 | 0.0008–0.0009 | 0.999 / 0.9996 | 1.000 | 0.9995 / 0.9995 |
+
+**Observed:**
+- With bandwidth 1.0, squared distances are tiny compared with $2 \cdot 1^2 = 2$, so 95% of edge weights are within about 3% of 1 on Cora and within 0.3% on WikiCS and PubMed.
+- Real and injected edges get almost the same weight. The 0% runs look the same.
+- With all $e_{u,v} \approx 1$, the `GCNConv` formula reduces to (almost) the unweighted standard GCN.
+
+So, as drafted, the model can't differ much from the standard GCN. How to set the scale (bandwidth), and whether the small $\lVert\mu\rVert^2$ calls for the collapse checks in #4 first, are our decisions. The diagnostic script is kept locally with the results; it isn't committed.
+
 ## ✦ Build checkpoint (pending)
 
 Before writing code, write down the formula for $e_{u,v}$:
