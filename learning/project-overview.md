@@ -32,6 +32,12 @@ Tags, as on the slides: **[README]** = our proposal/plan, **[code]** = read from
 
 ---
 
+> **Code changed after these runs** (Laurin, commit `1a586b1` "added sampling", 2026-12-08):
+> - The experiment now uses **one sampled** $z = \mu + \sigma\odot\varepsilon$ per node, instead of $\mu$.
+> - The ε-part of $p(u \mid v)$ is no longer uniform. It is now $1/\sqrt{d_u d_v}$, normalized over $v$'s neighbors, so ε = 1 gives degree-based weights.
+>
+> All results in §4–§5 and the running diagnostics use the **earlier** code ($\mu$, uniform ε-part). Their meaning for the new code hasn't been checked. In particular, ε = 1 under the new code is no longer the uniform control.
+
 ## 3. Proposal vs. implementation
 
 | | Proposal [README] | Implementation [code]/[run] |
