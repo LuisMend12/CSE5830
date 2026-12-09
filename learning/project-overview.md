@@ -107,6 +107,7 @@ Details and code trace: [control-analysis.md](control-analysis.md).
   - **Caveats:** the control isn't tuned on its own, and seed 1 is used for both tuning and evaluation.
   - `utils/evaluation.py` gained `return_val_accuracy=True` (merged via PR #10).
 - **Decoder-variance sweep: done (2026-12-09).** See §4 and [vae-optimization.md](vae-optimization.md).
+- **Clean comparison: running (2026-12-09).** Six models, each tuned with 100 trials on selection seed 101 and evaluated on seeds 1–5: standard GCN, uniform control (tuned on its own), VAE at σ_x² = 0.5 and 0.002, and Adamic–Adar and raw-feature cosine baselines in the same layer. See [clean-comparison.md](clean-comparison.md).
 - **VGAE (graph structure): design stage.** See [vgae.md](vgae.md).
 - **Symmetric VAE layer** (Luis's proposal): keep the VAE in every model and give VAE edge weights to a `GCNConv`-style layer, so only the weights differ from the standard GCN. First draft reviewed; with bandwidth 1.0 nearly all weights are ≈ 1 (the model reduces to the standard GCN). See [symmetric-vae-layer.md](symmetric-vae-layer.md).
 

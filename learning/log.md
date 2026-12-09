@@ -8,6 +8,13 @@ What has been done on the project, newest first. Each entry records what was don
 
 ## 2026-12-09
 
+- 🔄 **Clean comparison launched** (Luis asked for more results; Claude set it up and is running it on nitro; earlier code). New note: [clean-comparison.md](clean-comparison.md).
+  - **Models (same seeds, split, edges):** standard GCN, uniform control, VAE σ_x² = 0.5, VAE σ_x² = 0.002, Adamic–Adar and raw-feature cosine baselines in the same layer.
+  - **Tuning:** 100 hyperopt trials per model on validation accuracy, using a **separate selection seed (101)**. The uniform control is **tuned on its own**.
+  - **Evaluation:** seeds 1–5 × 7 rates.
+  - **Fixes:** this removes two caveats of the earlier tuning (shared seed 1; untuned control).
+  - Results pending.
+
 - ✅ **Codex review of the learning notes and issues #3–#5; fixes applied** (Luis + Claude). No wrong numbers: the separation, structural, tuning, variance-sweep and reconstruction values all match the raw data. Fixes:
   - "direct evidence of collapse" → consistent with collapse but not established (vae-explained.md, this log, issue #4 comment edited);
   - the σ_x² ↔ β equivalence is about having the same minimizers, not identical Adam trajectories;
