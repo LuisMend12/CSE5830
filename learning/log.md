@@ -8,6 +8,13 @@ What has been done on the project, newest first. Each entry records what was don
 
 ## 2026-12-09
 
+- ✅ **Decision (Luis): use graph structure (VGAE direction).** Added "Training on a noisy graph" to [vgae.md](vgae.md) (Luis asked how; Claude explained the options).
+  - **Five strategies:** low capacity + early stopping; out-of-fold scoring; a noise-aware mixture likelihood with posterior edge trust (EM; links to #8); iterative reweighting / small-loss; protecting the encoder (MLP encoder, DropEdge).
+  - **Selection protocol:** injected-edge labels are for analysis only. Select on validation-node accuracy or held-out edge reconstruction, with a separate injection seed.
+  - **Experiment outline:** compare standard GCN, uniform control, a structural baseline in the GCN (Adamic–Adar / Jaccard), the feature VAE, and the VGAE.
+  - Slides updated.
+  - ⏳ **Open:** strategy, encoder, edge score, selection signal (ours).
+
 - ✅ **New note: [vgae.md](vgae.md)** (Luis asked to train the VAE on structure, or switch to a VGAE). Claude did not write the model, because it is graded method code. The note covers the two options, the VGAE equations and PyG API, the traps (training on the noisy graph, memorizing observed edges, mandatory structural baselines), and the open decisions.
 - ✅ **Structural-baseline diagnostic** (run by Claude on nitro; observed noisy graph; seeds 1–3; rates 10/40/100%). Per-node AUC at 40%:
 

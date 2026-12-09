@@ -564,6 +564,55 @@ $};
   \todo{What does a VAE that actually learns (WikiCS) buy us, and what blocks Cora and PubMed?}
 \end{frame}
 
+% 13e -------------------------------------------------------------------------
+\begin{frame}{Structural Baselines: Can Graph Structure Spot Injected Edges?}
+  {\scriptsize Scores computed on the \emph{observed} (noisy) graph, injected edges included: a detector never sees the clean graph.\par}
+  \begin{center}
+  \resizebox{0.8\linewidth}{!}{%
+  \begin{tabular}{llccc}
+    \toprule
+    Score & Formula for edge $(u,v)$ & Cora & WikiCS & PubMed \\
+    \midrule
+    Common neighbors & $\lvert N(u)\cap N(v)\rvert$ & 0.71 & 0.91 & 0.57 \\
+    Jaccard & $\lvert N(u)\cap N(v)\rvert / \lvert N(u)\cup N(v)\rvert$ & 0.71 & 0.87 & 0.57 \\
+    Adamic--Adar & $\sum_{w \in N(u)\cap N(v)} 1/\log \deg w$ & 0.71 & \textbf{0.91} & 0.57 \\
+    Pref.\ attachment & $\deg u \cdot \deg v$ & 0.58 & 0.79 & 0.84 \\
+    \midrule
+    Raw features, cosine & & \textbf{0.82} & 0.89 & \textbf{0.89} \\
+    Best VAE score so far & & 0.67 & 0.87 & 0.72 \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  {\scriptsize [run] Per-node ROC-AUC, real vs injected (0.5 = chance), 40\% injection, seeds 1--3; 10\% and 100\% within $\approx$0.01. Bar for a structure-aware model: 0.82 / 0.91 / 0.89. PubMed pref.\ attachment likely reflects how we inject (uniform random endpoints), not a robust signal.\par}
+  \todo{Why does structure work on WikiCS but not on Cora / PubMed?}
+\end{frame}
+
+% 13f -------------------------------------------------------------------------
+\begin{frame}{Next Step: VGAE Trained on the Noisy Graph}
+  \small [plan] Encoder GCN$(X, A) \to q(z_v)$; decoder $p(A_{uv} = 1 \mid z_u, z_v) = \operatorname{sigmoid}(z_u^\top z_v)$ (Kipf \& Welling, 2016).\\[2pt]
+  \textbf{Problem:} the observed graph contains the fake edges, in the loss \emph{and} in message passing.
+  \begin{columns}[T]
+  \column{0.5\linewidth}
+  \scriptsize\textbf{Options for training on the noisy graph}
+  \begin{enumerate}\scriptsize
+    \item Low capacity + early stopping (clean pattern learned first)
+    \item Out-of-fold scoring: score each edge with a model that never saw it
+    \item Noise-aware likelihood: $p(A_{uv}{=}1) = (1{-}\rho)\,\sigma(z_u^\top z_v) + \rho\, q_{\text{noise}}$; posterior $p(\text{real} \mid A_{uv}{=}1, z)$ as edge weight (EM)
+    \item Iterative reweighting of edges
+    \item Protect the encoder (MLP encoder, DropEdge)
+  \end{enumerate}
+  \column{0.48\linewidth}
+  \scriptsize\textbf{Protocol}
+  \begin{itemize}\scriptsize
+    \item Injected/real labels: analysis only, never selection
+    \item Select on validation-node accuracy or held-out edge reconstruction; separate injection seed
+    \item Compare: standard GCN, uniform control, Adamic--Adar weights, feature VAE, VGAE (same seeds, splits, edges)
+    \item Key tests: VGAE vs uniform control; VGAE vs Adamic--Adar
+  \end{itemize}
+  \end{columns}
+  \todo{Which option(s) do we use, and why do they fit random injection?}
+\end{frame}
+
 % 14 --------------------------------------------------------------------------
 %\begin{frame}{Ablations: $\tau$ and $\epsilon$}
 %  \figplaceholder{3.0cm}{accuracy at a fixed injection rate vs $\tau$ and vs $\epsilon$}

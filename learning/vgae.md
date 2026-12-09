@@ -87,10 +87,97 @@ A structure-only model would start below the feature baseline on Cora and PubMed
 
 ---
 
+## Training on a noisy graph (2026-12-09)
+
+**Decision (Luis): use graph structure (the VGAE direction).**
+
+**The problem.** The VGAE loss treats every observed edge as true: it pushes $\operatorname{sigmoid}(z_u^\top z_v) \to 1$ for fake edges too. The GCN encoder also passes messages along every edge. So noise enters in two places:
+- **through the loss**
+- **through the encoder**
+
+Each strategy below blocks one or both.
+
+**1. Underfitting: low capacity + early stopping.**
+- Real edges follow a pattern (communities, topics); random edges don't.
+- A model with a small latent size, stopped early, learns the pattern before it memorizes the exceptions. Neural networks fit clean examples before noisy ones (Arpit et al., 2017, "A Closer Look at Memorization").
+- Knobs: latent size, epochs, stopping signal.
+- Catch: the stopping point must be chosen without the injected-edge labels.
+
+**2. Out-of-fold scoring (cross-fitting).**
+- Split the observed edges into K folds and train K VGAEs.
+- Each VGAE has one fold removed from **both** the loss and the encoder's message passing. Each edge is scored by the model that never saw it.
+- This fixes memorization directly. It costs K× training, and each model sees only (K−1)/K of the graph.
+- *Question:* why must the edge also leave the encoder, not just the loss?
+
+**3. Noise-aware likelihood (the most PGM option).**
+- Add a hidden $r_{uv} \in \{\text{real}, \text{fake}\}$ for each observed edge:
+  $$p(A_{uv}=1) = (1-\rho)\,\operatorname{sigmoid}(z_u^\top z_v) + \rho\, q_{\text{noise}}$$
+  - $\rho$ = noise rate
+  - $q_{\text{noise}}$ = probability of a random edge
+- Bayes' rule gives the posterior trust $p(r_{uv} = \text{real} \mid A_{uv} = 1, z)$, which can **be** the edge weight.
+- Training is EM-style: compute the posteriors, then maximize the posterior-weighted likelihood, and repeat.
+- This links to [variational-weights.md](variational-weights.md) (#8).
+- Catch: $\rho$ is unknown in practice. Learn it, put a prior on it, or choose it on validation.
+
+**4. Iterative reweighting (self-cleaning).**
+- Train, score the edges, then down-weight low-scoring edges in the loss and in the encoder graph. Retrain; repeat a few rounds.
+- Related methods:
+  - the small-loss trick (co-teaching; Han et al., 2018);
+  - graph structure learning, e.g. Pro-GNN (Jin et al., 2020).
+- Catch: confirmation bias, because early mistakes get reinforced.
+
+**5. Protecting the encoder.**
+- An MLP encoder over features, with structure only in the decoder loss. Message passing then can't pull a fake edge's endpoints together, but the loss still sees fake edges.
+- **DropEdge:** drop random edges at each step.
+- Pass messages over the down-weighted graph from strategy 4.
+
+### Selecting settings without cheating
+
+**The injected/real labels are only for analysis, never for choosing.** A real detector never has them.
+- **Selection signals:**
+  - validation-node accuracy of the downstream GCN (labels we legitimately have), or
+  - reconstruction of held-out observed edges (noisy, but honest).
+- **Separation AUC** stays a diagnostic: report it, don't tune on it.
+- **Seeds:** use separate injection seeds for selection and for evaluation.
+
+### Experiment outline (choices marked ⏳)
+
+For each dataset × seed × injection rate:
+
+1. **Inject edges.** The model sees only the noisy graph.
+2. **Train the VGAE on the noisy graph.** ⏳ Strategy 1–5, or a combination.
+3. **Score each observed edge.**
+   - ⏳ Score: decoder probability, posterior trust (strategy 3), or embedding similarity.
+   - ⏳ Out-of-fold or not.
+4. **Diagnostics only.** Separation AUC vs. the structural bar (0.82 / 0.91 / 0.89), and VGAE reconstruction.
+5. **Scores → weights.** ⏳ Softmax with τ, ε as now, or the posteriors directly. ⏳ Which layer.
+6. **Train the GCN.** Record validation and test accuracy.
+
+**Models**, with the same seeds, splits and injected edges for all:
+- standard GCN
+- uniform control (same layer, ε = 1)
+- **structural baseline in the GCN** (Adamic–Adar or Jaccard weights, same layer)
+- feature VAE (current)
+- VGAE-weighted
+
+**Key comparisons:**
+- **VGAE vs. uniform control:** does weighting help?
+- **VGAE vs. Adamic–Adar:** does learning add anything beyond counting shared neighbors?
+
+**Metrics:**
+- paired Δ with seed wins, against run-to-run noise
+- a separate selection seed
+- evaluation on 5 seeds × 7 rates
+
+---
+
 ## Decisions
 
-- ⏳ Features + structure (a standard VGAE), or structure only? See the baseline table above.
-- ⏳ Which graph does it train on, and how do we avoid memorizing observed edges?
-- ⏳ Is the edge score the decoder probability or a similarity between embeddings?
+- ✅ Use graph structure, i.e. the VGAE direction (Luis, 2026-12-09).
+- ⏳ Which noisy-graph strategy (1–5, or a combination), and why it fits random injection.
+- ⏳ Features + structure (a standard VGAE), or MLP encoder + structural loss? See the baseline table above.
+- ⏳ How do we avoid memorizing observed edges? (It trains on the noisy graph; see above.)
+- ⏳ The edge score (decoder probability, posterior trust, or embedding similarity), and whether it is computed out-of-fold.
+- ⏳ How we select settings without the injected-edge labels.
 - ⏳ Does it replace the VAE or sit alongside it? (The research question says "VAE-guided"; a VGAE still qualifies.)
 - ⏳ Do we include structural scores (e.g. Jaccard, Adamic–Adar) as baselines in the GCN comparison?
