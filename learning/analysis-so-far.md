@@ -109,7 +109,26 @@ Luis brought in a written plan (feature-VAE fixes, then VGAE). Claude checked it
 - **Already done from its matrix:** RBF vs cosine (separation runs) and a β sweep (variance sweep). Not done: Bernoulli likelihood on Cora, longer training with validation stopping, KL annealing. Those change the VAE, so they are ours to write.
 - Its effective-neighbor diagnostic is now §6.
 
-## 8. Decisions
+## 8. Candidate contributions, part by part (2026-12-09)
+
+Luis asked what the main contribution is now. Claude laid out each part and the evidence; **which one leads the report is ours to decide** (framing is still an open decision).
+
+| Part | What it is | Evidence so far |
+|---|---|---|
+| Noise model | random edges at 0–100%, uniform over non-edges; labels for analysis only | controlled, but not adversarial (PubMed pref. attachment may exploit it) |
+| Feature VAE | $q(z_v\mid x_v)$, MSE + KL, frozen μ | weakest link: worse than predict-the-average at β = 1; learns on WikiCS at σ² = 0.002; PubMed collapsed |
+| Edge score | RBF on μ distance | per-node AUC 0.59 / 0.78 / 0.66, below raw cosine 0.82 / 0.89 / 0.89 |
+| Neighbor weighting (PGM part) | $(1-\epsilon)$ Gibbs softmax + ε uniform mixture | weights ≈ uniform on Cora/PubMed; non-uniform only on WikiCS ($N_{\text{eff}}/\deg$ 0.59); Cora ablation: sharper τ costs 3–5 pp, ε has no visible effect |
+| Aggregation layer | $W_{\text{self}}h_v + W_{\text{nbr}}\sum_u p(u\mid v)h_u$ (weights sum to 1) | untuned, 100%: +3.8 / +17.7 / +9.5 pp over standard GCN, ε = 1 control ≈ same; but after tuning, Cora at 40% standard 83.4 vs uniform 83.5, so the clean comparison decides |
+| Evaluation design | paired seeds, same-layer control, per-node AUC, N_eff, separate selection seed, baselines in the same layer | what turned "the VAE helps" into a precise picture |
+
+**Strength of each possible claim:**
+- The layer's normalized neighbor average is robust to random injection: strong untuned, pending the clean comparison.
+- VAE weighting helps where the embedding separates: weak but consistent (WikiCS only, +0.7 to +1.0 pp, 5/5 seeds at ≥ 40%).
+- Separation → non-uniform weights → accuracy: hypothesis, fits 3 datasets.
+- The VAE beats simple baselines: not supported yet.
+
+## 9. Decisions
 
 - 🔄 What to fix first: the VAE (A), or go straight to the VGAE (C)? Luis chose to start a **standard VGAE** now (2026-12-09); see [vgae.md](vgae.md).
 - ⏳ Framing for the report. For example, "VAE weighting helps where it separates" (a conditional positive) vs. "most of the gain comes from the layer" (a controlled finding). The clean comparison will inform this.

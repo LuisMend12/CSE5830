@@ -8,6 +8,9 @@ What has been done on the project, newest first. Each entry records what was don
 
 ## 2026-12-09
 
+- ✅ **Candidate contributions, part by part** ([analysis-so-far.md](analysis-so-far.md) §8): the layer has the strongest (untuned) evidence; VAE weighting only on WikiCS; the framing stays ours.
+- 🔄 **VGAE: we write it, Claude guides.** No VGAE code exists yet. Step-by-step guide (encoder → wrap → training loop → score → weight), API notes and the first open question in [vgae.md](vgae.md).
+
 - 🔄 **τ / ε ablation** (Luis asked; Claude ran it, harness only). 40% injection, seeds 1–5, tuned training settings, both VAEs. Details in [ablation.md](ablation.md).
   - **Cora done:** small τ (0.01–0.03) concentrates the weights and costs about 3–5 pp; the best τ (≈ 0.3) keeps them near uniform. ε changes accuracy by at most about 0.5 pp, inside the seed spread.
   - PubMed and WikiCS running; figure and slide to follow.

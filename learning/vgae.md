@@ -218,6 +218,35 @@ Luis chose to start with a **standard VGAE** before any noise handling: first se
 
 ---
 
+## Writing the VGAE ourselves: step by step (2026-12-09)
+
+Luis asked Claude to help write the VGAE. Under the course policy the code is ours; Claude reviews each piece (points out problems, no rewrites), answers API questions and gives hints. No VGAE code exists yet on any branch (checked `main`, `experiments`, `feat/variational-edge-weights`).
+
+**1. Encoder** (GCN → μ, log σ)
+- PyG's `VGAE` expects `forward(x, edge_index)` to return `(mu, logstd)`: log σ, **not** log σ² as in `models/vae.py`.
+- To decide: number of layers (Kipf & Welling: a shared first `GCNConv`, then two heads), and which `edge_index` the encoder sees: the full noisy graph or only the training edges after a split.
+
+**2. Wrap:** `model = VGAE(encoder)`; the default decoder is the inner product $\sigma(z_u^\top z_v)$.
+- `model.encode(x, edge_index)` samples $z$ in training and returns μ in eval mode.
+- `model.recon_loss(z, pos_edge_index)` samples negative edges itself unless `neg_edge_index` is given.
+- `model.kl_loss()` uses the μ and log σ stored by the last `encode`.
+
+**3. Training loop**
+- Loss = `recon_loss + (1/N) * kl_loss()` (the PyG example's 1/num_nodes scaling). Question for us: what does that scaling do to the reconstruction/KL balance, compared with our feature VAE?
+- Hold out some observed edges first (`RandomLinkSplit` or `train_test_split_edges`) for an honest reconstruction check that doesn't use the injected labels.
+
+**4. Score → weight**
+- Choose $s(v,u)$: decoder probability or a μ distance; then whether it goes through the existing softmax with τ, ε.
+- Scores on edges the model trained on are inflated (it learns to score every observed edge high, injected ones included).
+
+**Working loop:** we write a step → Claude reviews → we fix → next step. Once it runs, Claude builds the measurement harness (per-node AUC, N_eff/deg, injected weight vs share, held-out reconstruction, KL, active units) and adds the VGAE to the clean comparison on nitro. Hand-off format for the harness: one score per observed edge per seed and rate, in the edge order `inject_edges` returns (plus μ, logvar if we want KL / active units).
+
+**Comparison bars** for its weighting: separation AUC VAE 0.59 / 0.78 / 0.66, best structural 0.71 / 0.91 / 0.84, raw cosine 0.82 / 0.89 / 0.89; VAE $N_{\text{eff}}/\deg$ 0.59–0.99.
+
+**First open question:** should the encoder see the full noisy graph or only the training edges after a split, and what happens to the injected edges in each case?
+
+---
+
 ## Decisions
 
 - ✅ Use graph structure, i.e. the VGAE direction (Luis, 2026-12-09).
