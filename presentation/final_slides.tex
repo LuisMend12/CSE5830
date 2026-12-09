@@ -711,7 +711,6 @@ $};
 %  \todo{What did changing $\tau$ / $\epsilon$ do, and does it match the intuition on the weights slide?}
 %\end{frame}
 \begin{frame}{Ablations: $\tau$ and $\epsilon$}
-  \figplaceholder{3.0cm}{Accuracy at a fixed injection rate vs. $\tau$ and vs. $\epsilon$}
   \begin{itemize}
     \item $\tau$ controls the sharpness of the similarity-based weighting:
       \begin{itemize}
@@ -721,6 +720,14 @@ $};
     \item $\epsilon$ controls how strong the influence of the VAE is. A lower $\epsilon$ means a higher influence of the VAE
     %\item The observed trends are consistent with the intuition from the weighting formulation: the temperature determines how selectively information is weighted.
   \end{itemize}
+\end{frame}
+
+% 14b -------------------------------------------------------------------------
+\begin{frame}{Ablation Results: Accuracy vs $\tau$ and $\epsilon$ at 40\% Injection}
+  \centering\includegraphics[width=0.7\linewidth]{ablation_tau_eps.pdf}\\[-2pt]
+  \raggedright
+  {\scriptsize [run] Test accuracy, mean $\pm$ std over seeds 1--5; other settings at hyperopt-tuned values (dotted); code before 1a586b1. Dashed: tuned standard GCN. Seed 1 was the tuning graph.\par}
+  \todo{What did changing $\tau$ / $\epsilon$ do, and does it match the intuition on the previous slide?}
 \end{frame}
 
 

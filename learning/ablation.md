@@ -59,9 +59,84 @@ Tuned values: τ = 0.36, ε = 0.31. Test accuracy (%), mean ± std over 5 seeds.
 - The sharper σ² = 0.002 VAE does not help on Cora.
 - ⏳ What this says about the weighting on Cora (ours).
 
-### PubMed, WikiCS
+### WikiCS [run]
 
-Running on nitro. They will be added here, together with the figure (`presentation/figures/ablation_tau_eps.pdf`: rows τ / ε, one column per dataset, tuned standard GCN as a reference line).
+Tuned values: τ = 0.11, ε = 0.43. Reference at 40%: tuned standard GCN 75.5. Test accuracy (%), mean over 5 seeds (std 0.2–0.6).
+
+| τ | VAE σ² = 0.5 | VAE σ² = 0.002 | $N_{\text{eff}}/\deg$ (0.5 / 0.002) |
+|---|---|---|---|
+| 0.01 | 83.0 | 83.0 | 0.15 / 0.14 |
+| 0.03 | 83.9 | 83.5 | 0.31 / 0.24 |
+| 0.1 | **84.2** | **84.3** | 0.73 / 0.55 |
+| 0.3 | 83.7 | 84.1 | 0.95 / 0.88 |
+| 1 | 83.5 | 83.6 | 0.99 / 0.99 |
+| 3 | 83.3 | 83.4 | 1.00 / 1.00 |
+| 10 | 83.5 | 83.5 | 1.00 / 1.00 |
+
+| ε | VAE σ² = 0.5 | VAE σ² = 0.002 | $N_{\text{eff}}/\deg$ (0.5 / 0.002) |
+|---|---|---|---|
+| 0 | 84.1 | 84.2 | 0.53 / 0.33 |
+| 0.1 | 84.3 | 84.2 | 0.57 / 0.38 |
+| 0.25 | 84.1 | 84.1 | 0.65 / 0.46 |
+| 0.5 | 84.0 | 84.4 | 0.80 / 0.64 |
+| 0.75 | 83.8 | 83.9 | 0.94 / 0.87 |
+| 0.9 | 83.7 | 83.6 | 0.99 / 0.97 |
+| 1 (uniform) | 83.3 | 83.5 | 1.00 / 1.00 |
+
+### PubMed [run]
+
+Tuned values: τ = 0.077, ε = 0.89. Reference at 40%: tuned standard GCN 84.0. Std 0.1–0.4.
+
+| τ | VAE σ² = 0.5 | VAE σ² = 0.002 | $N_{\text{eff}}/\deg$ (0.5 / 0.002) |
+|---|---|---|---|
+| 0.01 | 89.1 | 89.1 | 0.95 / 0.96 |
+| 0.03 | 89.1 | 89.1 | 0.97 / 0.97 |
+| 0.1 | 89.2 | 89.2 | 0.99 / 0.99 |
+| 0.3–10 | 89.1 | 89.0–89.1 | 1.00 / 1.00 |
+
+| ε | VAE σ² = 0.5 | VAE σ² = 0.002 | $N_{\text{eff}}/\deg$ (0.5 / 0.002) |
+|---|---|---|---|
+| 0 | 89.2 | 88.3 | 0.62 / 0.47 |
+| 0.1 | 89.1 | 88.1 | 0.66 / 0.52 |
+| 0.25 | 89.3 | 88.4 | 0.73 / 0.59 |
+| 0.5 | 89.2 | 88.6 | 0.85 / 0.75 |
+| 0.75 | 89.3 | 89.0 | 0.95 / 0.92 |
+| 0.9 | 89.2 | 89.0 | 0.99 / 0.98 |
+| 1 (uniform) | 89.2 | 89.2 | 1.00 / 1.00 |
+
+(With ε fixed at the tuned 0.89, the τ sweep barely moves the weights; the ε sweep at τ = 0.077 does.)
+
+**Observations** (not conclusions):
+- **WikiCS:** VAE weighting with ε ≤ 0.5 and τ ≈ 0.1 is 0.7–0.9 pp above ε = 1, matching the tuned comparison. Very small τ (weights concentrated on very few neighbors) costs about 1 pp.
+- **PubMed:** τ has no visible effect. With the σ² = 0.002 VAE, low ε makes the weights non-uniform and costs about 1 pp; with σ² = 0.5 nothing changes.
+- **All three:** the gap between the tuned standard GCN and *every* setting of our layer (WikiCS ≈ 8 pp, PubMed ≈ 5 pp, Cora ≈ 0) is much larger than any τ / ε effect.
+
+**Figure:** `presentation/figures/ablation_tau_eps.pdf` (rows τ / ε, one column per dataset, tuned standard GCN dashed, tuned value dotted), on the slide "Ablation Results: Accuracy vs τ and ε at 40% Injection".
+
+## Where the advantage comes from (2026-12-09)
+
+Luis asked where the advantage comes from, for the VAE and for the VGAE. Claude split it using the ablation; the reading is ours.
+
+**Two parts at 40% injection, everything tuned:**
+
+| | Cora | WikiCS | PubMed |
+|---|---|---|---|
+| **1. Layer:** uniform control (ε = 1) − tuned standard GCN | ≈ 0 (83.5 vs 83.4) | +7.7 (83.3 vs 75.5) | +5.2 (89.2 vs 84.0) |
+| **2. VAE weighting:** best ε < 1 − ε = 1, same layer | ≈ 0 | +0.7 to +0.9 | ≈ 0 (σ² = 0.002, low ε: ≈ −1) |
+
+(The uniform control here is the hyperopt run's ε = 1 model, which reuses the weighted model's tuned training settings.)
+
+- **Part 1 (the layer) is almost all of it**, and it survives tuning the standard GCN on WikiCS and PubMed, but not on Cora at 40%.
+  - *Hypothesis (not tested):* in a standard GCN a node's own features are one term in the normalized sum, weighted about $1/(\deg+1)$, so injected edges dilute them. Our layer gives the node's own state a separate transform $W_{\text{self}}h_v$. WikiCS has the highest degree (≈ 52 at 40%) and the largest layer gap.
+  - *Test:* the layer ablation: the same weights in `GCNConv` (`edge_weight`), and our layer without $W_{\text{self}}$. Ours to write.
+- **Part 2 (VAE weighting) adds a little, only on WikiCS**, the one dataset where the embedding separates edges (AUC 0.78–0.87), the weights become non-uniform ($N_{\text{eff}}/\deg$ 0.55–0.73 at the best τ) and injected edges get less than their share (36–42% vs 51%). Forcing sharper weights where separation is weak hurts.
+
+**VGAE (no results yet):** it would use the same layer, so it inherits part 1; its own contribution can only show up in part 2 (VGAE-weighted − uniform). Possible sources:
+1. Structure in the scores: on WikiCS, Adamic–Adar alone reaches per-node AUC 0.91.
+2. Features + structure together, which could help on Cora and PubMed, where features separate better (0.82, 0.89).
+3. A risk: the GCN encoder already passes messages over injected edges and the decoder learns to score every observed edge high, so in-sample scores can look good without being reliable.
+
+The VGAE harness (`scripts/run_vgae_diagnostics.py`) measures per-node AUC, $N_{\text{eff}}/\deg$ and injected weight vs share; the clean comparison then shows whether that turns into accuracy over the uniform control.
 
 ## Decisions
 

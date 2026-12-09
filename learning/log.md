@@ -8,6 +8,10 @@ What has been done on the project, newest first. Each entry records what was don
 
 ## 2026-12-09
 
+- ✅ **τ / ε ablation finished** (WikiCS, PubMed added; figure and slide "Ablation Results"; issue #3). Details in [ablation.md](ablation.md).
+  - WikiCS: VAE weighting (ε ≤ 0.5, τ ≈ 0.1) is 0.7–0.9 pp above ε = 1. PubMed: τ has no effect; low ε with the σ² = 0.002 VAE costs about 1 pp.
+- ✅ **Where the advantage comes from** ([ablation.md](ablation.md)): at 40%, the layer gives +7.7 (WikiCS) and +5.2 pp (PubMed) over a tuned standard GCN, ≈ 0 on Cora; VAE weighting adds +0.7 to +0.9 pp on WikiCS only. Self-path hypothesis and the layer ablation that would test it; what a VGAE could add (part 2 only).
+
 - ✅ **Candidate contributions, part by part** ([analysis-so-far.md](analysis-so-far.md) §8): the layer has the strongest (untuned) evidence; VAE weighting only on WikiCS; the framing stays ours.
 - 🔄 **VGAE: we write it, Claude guides.** No VGAE code exists yet. Step-by-step guide (encoder → wrap → training loop → score → weight), API notes and the first open question in [vgae.md](vgae.md).
 
