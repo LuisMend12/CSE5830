@@ -8,6 +8,8 @@ What has been done on the project, newest first. Each entry records what was don
 
 ## 2026-12-09
 
+- ✅ **How the layer handles fake edges at 100%** ([ablation.md](ablation.md)): it doesn't detect them; the uniform control is as robust as VAE weighting. Hypothesis: random neighbors average to a near-constant vector, and the separate self path keeps $v$'s own features. Three checks that would separate the mechanisms.
+
 - ✅ **τ / ε ablation finished** (WikiCS, PubMed added; figure and slide "Ablation Results"; issue #3). Details in [ablation.md](ablation.md).
   - WikiCS: VAE weighting (ε ≤ 0.5, τ ≈ 0.1) is 0.7–0.9 pp above ε = 1. PubMed: τ has no effect; low ε with the σ² = 0.002 VAE costs about 1 pp.
 - ✅ **Where the advantage comes from** ([ablation.md](ablation.md)): at 40%, the layer gives +7.7 (WikiCS) and +5.2 pp (PubMed) over a tuned standard GCN, ≈ 0 on Cora; VAE weighting adds +0.7 to +0.9 pp on WikiCS only. Self-path hypothesis and the layer ablation that would test it; what a VGAE could add (part 2 only).

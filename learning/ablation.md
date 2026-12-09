@@ -131,6 +131,26 @@ Luis asked where the advantage comes from, for the VAE and for the VGAE. Claude 
   - *Test:* the layer ablation: the same weights in `GCNConv` (`edge_weight`), and our layer without $W_{\text{self}}$. Ours to write.
 - **Part 2 (VAE weighting) adds a little, only on WikiCS**, the one dataset where the embedding separates edges (AUC 0.78–0.87), the weights become non-uniform ($N_{\text{eff}}/\deg$ 0.55–0.73 at the best τ) and injected edges get less than their share (36–42% vs 51%). Forcing sharper weights where separation is weak hurts.
 
+### How does the layer handle fake edges at 100%? (2026-12-09)
+
+Luis asked how the layer finds the fake edges at 100% injection. **It doesn't.** The uniform control (ε = 1) weights every neighbor equally, real or fake, and is as robust as the VAE-weighted version (untuned, 100%: about +3.8 / +17.7 / +9.5 pp over standard GCN on Cora / WikiCS / PubMed for both). The robustness comes from how the layer aggregates, not from detecting fake edges.
+
+**Why it might cope without finding them** (Claude's explanation, a hypothesis, not tested):
+
+1. **Random neighbors average out to almost the same vector for every node.** With a fraction $q$ of $v$'s neighbors injected,
+   $$\text{neighbor mean}(v) \approx (1-q)\,m_{\text{real}}(v) + q\,m_{\text{fake}}(v).$$
+   The fake neighbors are random nodes from random classes, so $m_{\text{fake}}(v)$ is close to the global feature mean, nearly the same for every node, and closer the more fake neighbors there are. So the fakes mostly add a near-constant shift plus noise, not a pull toward one wrong class. The class signal survives in $m_{\text{real}}(v)$, scaled by $(1-q)$; $W_{\text{nbr}}$ can rescale it and the bias can absorb the shift.
+2. **Own features have their own path.** $W_{\text{self}}h_v + W_{\text{nbr}}\cdot\text{(neighbor mean)}$ never mixes $v$'s own features with its neighbors'. In a standard GCN, $v$'s own features are one term weighted about $1/(\deg+1)$; at 100% degrees roughly double, halving that share, and with symmetric normalization a fake neighbor counts as much as a real one.
+
+**Fit with the data:** the tuned gap is largest on WikiCS (+7.7 pp at 40%, highest degree), then PubMed (+5.2), and ≈ 0 on Cora. Consistent with the explanation, not proof of it.
+
+**What the weighting adds:** on WikiCS fake edges get 36–42% of the weight while making up 51% of neighbors (+0.7 to +0.9 pp). On Cora and PubMed the weights stay ≈ uniform, so they don't find fake edges at all.
+
+**Checks that would separate the two mechanisms** (ours to design and write):
+- our layer **without** $W_{\text{self}}$: if robustness drops, the self path matters;
+- the same uniform weights in a standard `GCNConv`: if still robust, the normalized mean is doing the work;
+- cheap measurement: distance of $m_{\text{fake}}(v)$ from the global mean as the number of fake neighbors grows (tests point 1 directly).
+
 **VGAE (no results yet):** it would use the same layer, so it inherits part 1; its own contribution can only show up in part 2 (VGAE-weighted − uniform). Possible sources:
 1. Structure in the scores: on WikiCS, Adamic–Adar alone reaches per-node AUC 0.91.
 2. Features + structure together, which could help on Cora and PubMed, where features separate better (0.82, 0.89).
