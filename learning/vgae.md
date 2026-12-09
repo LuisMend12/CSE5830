@@ -23,7 +23,7 @@ No. [models/vae.py](../models/vae.py) is an MLP over one node's features $x_v$, 
 | `VGAE(encoder, decoder=None)` | The encoder's `forward` must return `(mu, logstd)`. The default decoder is `InnerProductDecoder`, i.e. sigmoid($z_u \cdot z_v$) |
 | `model.encode(x, edge_index)` | Returns $z$: sampled in training, $\mu$ in eval mode |
 | `model.recon_loss(z, pos_edge_index, neg_edge_index=None)` | BCE on edges; samples negatives itself if none are given |
-| `model.kl_loss()` | KL using the last $\mu$ and logstd, averaged over nodes. The PyG example scales it by `1 / num_nodes`, which is the same β question as in [vae-optimization.md](vae-optimization.md) |
+| `model.kl_loss()` | KL from the last $\mu$ and logstd. In PyG 2.6.1 (the version on nitro) it returns $-\tfrac12\,\text{mean}_v \sum_d (1 + 2\log\sigma_{vd} - \mu_{vd}^2 - \sigma_{vd}^2)$, i.e. the **mean over nodes of the sum over latent dimensions**. The PyG example `autoencoder.py` multiplies it by an **extra** `1 / num_nodes` on top of that mean, which is a choice of β (see [vae-optimization.md](vae-optimization.md)), not a correction. Note: PyG's encoder returns `logstd` (log **standard deviation**), while our VAE uses `logvar` (log **variance**), so $\log\sigma^2 = 2\,\text{logstd}$ |
 | `model.decoder(z, edge_index, sigmoid=True)` | Scores the given edges |
 | `model.test(z, pos_edge_index, neg_edge_index)` | Returns AUC and average precision |
 | `torch_geometric.transforms.RandomLinkSplit` | Holds out edges for validation |
@@ -91,6 +91,12 @@ A structure-only model would start below the feature baseline on Cora and PubMed
 
 **Decision (Luis): use graph structure (the VGAE direction).**
 
+**The reframed question (Luis, 2026-12-09).** The project has moved from a simple idea (use VAE embeddings to compute edge similarity) to a more basic question:
+
+> *How can we learn which observed graph edges are trustworthy when some of the observed edges are fake, and we don't know which ones?*
+
+This is a graph-learning problem that combines **noisy labels** (the observed edges are positives, but some are wrong), **latent-variable models** (whether each edge is real is hidden), and **representation learning** (the VGAE embeddings). The five strategies below are possible answers. Some complement each other, and some solve different parts of the problem. Which ones to implement first is still to be evaluated (see Decisions).
+
 **The problem.** The VGAE loss treats every observed edge as true: it pushes $\operatorname{sigmoid}(z_u^\top z_v) \to 1$ for fake edges too. The GCN encoder also passes messages along every edge. So noise enters in two places:
 - **through the loss**
 - **through the encoder**
@@ -114,7 +120,13 @@ Each strategy below blocks one or both.
   $$p(A_{uv}=1) = (1-\rho)\,\operatorname{sigmoid}(z_u^\top z_v) + \rho\, q_{\text{noise}}$$
   - $\rho$ = noise rate
   - $q_{\text{noise}}$ = probability of a random edge
-- Bayes' rule gives the posterior trust $p(r_{uv} = \text{real} \mid A_{uv} = 1, z)$, which can **be** the edge weight.
+- Bayes' rule gives the posterior trust, which can **be** the edge weight. With $s_{uv} = \operatorname{sigmoid}(z_u^\top z_v)$:
+  $$p(r_{uv} = \text{real} \mid A_{uv} = 1, z) = \frac{(1-\rho)\, s_{uv}}{(1-\rho)\, s_{uv} + \rho\, q_{\text{noise}}}$$
+- **Assumption this formula needs:** both component probabilities must be defined for the same event, "an edge between $u$ and $v$ is observed", and in the same units.
+  - A VGAE decoder's sigmoid is a Bernoulli probability for one pair. It is not a normalized distribution over all pairs.
+  - Under our injection, the chance that the noise process picks a *particular* pair is about $1/(\text{number of non-edges})$, about $1/3.7$M on Cora.
+  - Mixing a per-pair Bernoulli probability with a per-pair selection probability gives a posterior with no consistent meaning. The generative story (how real edges and noise edges are produced, including non-edges and negative sampling) has to be specified first.
+- Using the exact $q_{\text{noise}}$ of `inject_edges` (uniform over non-edges) assumes the attacker's strategy is known. That's fine for this study, but it should be stated.
 - Training is EM-style: compute the posteriors, then maximize the posterior-weighted likelihood, and repeat.
 - This links to [variational-weights.md](variational-weights.md) (#8).
 - Catch: $\rho$ is unknown in practice. Learn it, put a prior on it, or choose it on validation.
@@ -174,7 +186,7 @@ For each dataset × seed × injection rate:
 ## Decisions
 
 - ✅ Use graph structure, i.e. the VGAE direction (Luis, 2026-12-09).
-- ⏳ Which noisy-graph strategy (1–5, or a combination), and why it fits random injection.
+- ⏳ Which noisy-graph strategy (1–5, or a combination) to implement first, and why it fits random injection. Some strategies complement each other: e.g. 3 gives the edge weight, while 1, 2 and 5 limit how much the fake edges shape the embeddings.
 - ⏳ Features + structure (a standard VGAE), or MLP encoder + structural loss? See the baseline table above.
 - ⏳ How do we avoid memorizing observed edges? (It trains on the noisy graph; see above.)
 - ⏳ The edge score (decoder probability, posterior trust, or embedding similarity), and whether it is computed out-of-fold.

@@ -58,16 +58,20 @@ Summed MSE with weight 1 means **$\sigma_x^2 = 1/2$, chosen implicitly.** That n
 
 ## 5. What our VAE actually learned [run]
 
-The **predict-the-average baseline** is a decoder that ignores $z$ and always outputs the mean training feature vector. Its MSE per node equals the total feature variance. Here it is compared with our VAE's final reconstruction (β = 1, seed 1, epoch 200):
+The **predict-the-average baseline** is a decoder that ignores $z$ and always outputs the mean training feature vector. **Both rows below are on the training nodes.**
+- The baseline is computed on the training nodes. There, its MSE per node equals the total feature variance of those nodes.
+- The VAE value is the reconstruction from its own training log (β = 1, seed 1, epoch 200), on sampled $z$.
+
+On held-out nodes the baseline is different. The decoder-variance sweep in [vae-optimization.md](vae-optimization.md) uses validation nodes, which is why its Cora baseline is 17.05.
 
 | | Cora | WikiCS | PubMed |
 |---|---|---|---|
-| Predict-the-average MSE | 17.22 | 1.84 | 0.153 |
-| **VAE reconstruction** | **17.82** | **2.01** | **0.346** |
+| Predict-the-average MSE (training nodes) | 17.22 | 1.84 | 0.153 |
+| **VAE reconstruction** (training nodes, sampled $z$) | **17.82** | **2.01** | **0.346** |
 | Final KL (nats) | 0.035 | 0.006 | 0.001 |
 | Features | binary, 1.3% nonzero | continuous, −2.0 to 2.5 | TF-IDF, 10% nonzero, max 1.26 |
 
-**On all three datasets the VAE reconstructs worse than a constant.** Together with KL ≈ 0, this is direct evidence that $\mu$ carries almost nothing about $x$ (posterior collapse). Before, we only had the small KL.
+**On all three datasets the VAE reconstructs worse than a constant.** With KL ≈ 0 as well, this is **consistent with posterior collapse, but does not establish it**: the run is also undertrained (only 200 steps, see below), and the reconstruction is measured on sampled $z$. What it does show is that this training run did not learn a useful reconstruction.
 
 **Why the objective drives it there.**
 - The most reconstruction can gain by using $z$ is the baseline itself, because the loss can't go below 0. That's about 17 on Cora, 1.8 on WikiCS and 0.15 on PubMed.
@@ -96,7 +100,7 @@ The **predict-the-average baseline** is a decoder that ignores $z$ and always ou
 **A. Collapse (z ignored).** Check by watching reconstruction vs. the baseline, the KL, and the number of active units.
 - **β < 1:** weaker pull to the prior (β-VAE; Higgins et al., 2017).
 - **KL annealing:** β starts near 0 and grows during training (Bowman et al., 2016).
-- **Free bits:** no KL penalty below λ nats per dimension (Kingma et al., 2016).
+- **Free bits:** each dimension's KL contribution is held at a floor of λ nats, so below λ the KL adds no gradient for that dimension (Kingma et al., 2016).
 - **Learned decoder variance:** let the model choose its own exchange rate (Rybkin et al., 2021, "σ-VAE").
 - **Active units:** count the dimensions whose $\mu$ varies across nodes (variance > 0.01).
 

@@ -100,8 +100,14 @@ Details and code trace: [control-analysis.md](control-analysis.md).
 
 ## 6. In progress
 
-- **Hyperparameter tuning (hyperopt, TPE)** on nitro: τ, ε, lr, weight decay, dropout and hidden size; 100 trials per model per dataset; selected on **validation** accuracy (40% injection, seed 1), then evaluated on 5 seeds × 7 rates with the ε = 1 control. Cora search done; final evaluation and WikiCS/PubMed still running. Early observation: Cora's best weighted trials have about the same validation accuracy for ε from 0.31 to 0.98.
-  - Needed a small change in `utils/evaluation.py` (`return_val_accuracy=True` returns validation accuracy too). Uncommitted.
+- **Hyperparameter tuning (hyperopt, TPE): done (2026-12-08).**
+  - **Search:** τ, ε, lr, weight decay, dropout and hidden size; 100 trials per model and dataset.
+  - **Selection and evaluation:** chosen on **validation** accuracy (40% injection, seed 1), then evaluated on 5 seeds × 7 rates with the ε = 1 control.
+  - **Result:** tuned VAE-weighted minus control is +0.7 to +1.0 pp on WikiCS from 40% injection up (5/5 seeds); Cora is mixed; PubMed ≈ 0.
+  - **Caveats:** the control isn't tuned on its own, and seed 1 is used for both tuning and evaluation.
+  - `utils/evaluation.py` gained `return_val_accuracy=True` (merged via PR #10).
+- **Decoder-variance sweep: done (2026-12-09).** See §4 and [vae-optimization.md](vae-optimization.md).
+- **VGAE (graph structure): design stage.** See [vgae.md](vgae.md).
 - **Symmetric VAE layer** (Luis's proposal): keep the VAE in every model and give VAE edge weights to a `GCNConv`-style layer, so only the weights differ from the standard GCN. First draft reviewed; with bandwidth 1.0 nearly all weights are ≈ 1 (the model reduces to the standard GCN). See [symmetric-vae-layer.md](symmetric-vae-layer.md).
 
 ---

@@ -78,7 +78,7 @@ $$-\log p = \tfrac12 \sum_j \Big[\frac{(x_j - \hat x_j)^2}{\sigma_j^2} + \log \s
 | **β < 1** | KL is cheaper, so the code keeps more information | β (the `beta` argument already exists) |
 | **KL annealing** (Bowman et al., 2016) | β starts near 0 so the decoder learns to *use* z, then rises | Warm-up length, final β |
 | **Cyclical annealing** (Fu et al., 2019) | Repeats the warm-up several times | Number of cycles, ramp fraction |
-| **Free bits** (Kingma et al., 2016) | KL term $= \sum_d \max(\lambda, \overline{KL}_d)$: no penalty below λ nats per dimension | λ (e.g. 0.1–1); $\overline{KL}_d$ = batch average |
+| **Free bits** (Kingma et al., 2016) | KL term $= \sum_d \max(\lambda, \overline{KL}_d)$: each dimension's contribution is held at a floor of λ, so below λ it adds no gradient (the constant λ still appears in the loss) | λ (e.g. 0.1–1); $\overline{KL}_d$ = batch average |
 | **Learned decoder variance** | The model balances the trade-off itself | Shared or per-feature σ |
 
 **Pitfalls:**
@@ -182,7 +182,7 @@ Luis asked to try different decoder variances. The goal was the value that incre
 
 **Why β is the same knob as the variance.** With a Gaussian decoder of variance $\sigma_x^2$, the loss is
 $$\frac{\text{MSE}}{2\sigma_x^2} + \text{KL} = \frac{1}{2\sigma_x^2}\big(\text{MSE} + 2\sigma_x^2\,\text{KL}\big).$$
-So it has the same minimizer as `train_vae(beta = 2σ_x²)`. The sweep needed no new model code.
+The two objectives differ only by a positive constant factor, so they have the same minimizers as `train_vae(beta = 2σ_x²)`. With Adam, this doesn't guarantee identical training trajectories. Adam is only approximately invariant to scaling the loss (its ε term, weight decay and finite precision break exact invariance). The sweep needed no new model code.
 
 **Setup**
 - **Code:** the earlier version (before `1a586b1`: μ, RBF, uniform ε part).

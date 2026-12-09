@@ -8,6 +8,18 @@ What has been done on the project, newest first. Each entry records what was don
 
 ## 2026-12-09
 
+- ✅ **Codex review of the learning notes and issues #3–#5; fixes applied** (Luis + Claude). No wrong numbers: the separation, structural, tuning, variance-sweep and reconstruction values all match the raw data. Fixes:
+  - "direct evidence of collapse" → consistent with collapse but not established (vae-explained.md, this log, issue #4 comment edited);
+  - the σ_x² ↔ β equivalence is about having the same minimizers, not identical Adam trajectories;
+  - the reconstruction table now says both rows are on training nodes;
+  - stale "in progress" items in project-overview.md updated;
+  - PyG `kl_loss` described exactly (mean over nodes of the sum over dimensions in 2.6.1; the example adds an extra `1/num_nodes`; `logstd` vs our `logvar`);
+  - the noise-aware posterior formula written out, with the unit caveat (per-pair Bernoulli vs per-pair selection probability) and the known-attacker assumption;
+  - free bits wording (no gradient below λ, not zero cost).
+
+- ✅ **Reframed research question** (Luis), added to [vgae.md](vgae.md): *how can we learn which observed edges are trustworthy when some are fake and we don't know which?* It's a mix of noisy labels, latent-variable models and representation learning. The five noisy-graph strategies are candidate answers; which to implement first is still to be evaluated.
+  - ⏳ **Open:** the ranking or combination of strategies (ours).
+
 - ✅ **Decision (Luis): use graph structure (VGAE direction).** Added "Training on a noisy graph" to [vgae.md](vgae.md) (Luis asked how; Claude explained the options).
   - **Five strategies:** low capacity + early stopping; out-of-fold scoring; a noise-aware mixture likelihood with posterior edge trust (EM; links to #8); iterative reweighting / small-loss; protecting the encoder (MLP encoder, DropEdge).
   - **Selection protocol:** injected-edge labels are for analysis only. Select on validation-node accuracy or held-out edge reconstruction, with a separate injection seed.
@@ -47,7 +59,7 @@ What has been done on the project, newest first. Each entry records what was don
 
 - ✅ **Separation diagnostic results** (run by Claude on nitro; earlier code, 40% injection, seeds 1–3). Per-node ROC-AUC, Cora / WikiCS / PubMed: cosine on raw $x$ 0.82 / 0.89 / 0.89; RBF on $\mu$ at β = 1 (what we ran) 0.59 / 0.78 / 0.66; best VAE score 0.67 / 0.87 / 0.72. Smaller β clearly helps only on WikiCS. The variance-aware distance is at or below chance at β = 1. At τ = 0.5 the weights stay close to uniform. Full tables in [separation-experiments.md](separation-experiments.md).
   - **Correction:** earlier entries said injected edges get a higher mean weight. That comparison was likely confounded by degree. Normalized by degree, real > injected in every setting, but weakly. Fixed in control-analysis.md, project-overview.md and separation-experiments.md; older log entries are left as written.
-  - **VAE vs predict-the-average baseline:** reconstruction is worse than a constant on all three datasets (Cora 17.82 vs 17.22, WikiCS 2.01 vs 1.84, PubMed 0.346 vs 0.153), with KL ≈ 0. This is direct evidence of collapse, plus only 200 gradient steps.
+  - **VAE vs predict-the-average baseline:** reconstruction is worse than a constant on all three datasets (Cora 17.82 vs 17.22, WikiCS 2.01 vs 1.84, PubMed 0.346 vs 0.153), with KL ≈ 0. Both are on training nodes. This is consistent with collapse but doesn't establish it; the run is also undertrained (only 200 gradient steps). *(Wording corrected after the Codex review, 2026-12-09.)*
 - ✅ **New note: [vae-explained.md](vae-explained.md)** (Luis asked; Claude explained). Covers the VAE model, encoder, ELBO, the implicit $\sigma_x^2 = 1/2$ in MSE, what our VAE learned, why even a working VAE may not beat raw $x$, and levers A–G.
 - ✅ **Decision (Luis): the method stays VAE-guided.** Luis first chose to switch to raw-feature cosine, then reversed that the same day. Raw-feature cosine is the separation benchmark the VAE should reach, not the method. Options are in separation-experiments.md.
   - ⏳ **Open:** which VAE change to try first. Ours to write; Claude reruns the separation diagnostic on each variant.
