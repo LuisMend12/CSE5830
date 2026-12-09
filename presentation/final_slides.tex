@@ -165,7 +165,7 @@ where $\tilde d_v=d_v+1$ includes the self-loop.
     through distance similarity of the two nodes in latent space.
 \end{itemize}
 
-\vspace{0.1cm}
+\vspace{0.04cm}
 
 %\begin{block}{VAE: Approximate Latent Inference}
 %\[
@@ -176,7 +176,7 @@ where $\tilde d_v=d_v+1$ includes the self-loop.
 %%The VAE learns latent representations by maximizing the ELBO.
 %\end{block}
 
-\begin{block}{Probabilistic Neighbor Weighting}
+\begin{block}{Probabilistic Neighbor Weighting (as run, before 1a586b1)}
 \[
 d_{vu} = \left\| \mathbf{z}_{v} - \mathbf{z}_{u} \right\|_2 \qquad
 \sigma = \max\left(\frac{1}{N}\sum_{i=1}^{N} d_i, 10^{-8}\right) \qquad
@@ -243,12 +243,12 @@ $};
 
 \textbf{Why this design?}
 \begin{itemize}
-    \item The VAE learns compact representations from paper content only and can detect added connections from the papers contents.
+    \item The VAE learns compact representations from paper content only; our hypothesis: this helps detect added connections.
     \item We freeze the trained VAE before GCN training.
-    \item We use the posterior mean $\mu_v$ as the final deterministic embedding for cosine similarity.
+    \item We use the posterior mean $\mu_v$ as the final embedding; reported edge scores use RBF similarity on $\mu_v$.
 \end{itemize}
 
-\vspace{0.1cm}
+\vspace{0.06cm}
 \centering
 \textit{The learned embeddings guide probabilistic neighbor selection.}
 
@@ -493,7 +493,7 @@ $};
     \item Paired GCN runs: $\Delta = A_{\text{VAE-weighted}} - A_{\text{uniform}}$, same seed, split and graph
   \end{enumerate}
   {\scriptsize [run] Steps 1, 3 (fixed $\beta$), 4, 5, 6 done; results on the next slide. Steps 2, 3 (annealing) and 7 not run yet.\par}
-  {\scriptsize [decision] The method stays VAE-guided; cosine on raw $x$ is the benchmark the VAE should reach, not the method.\par}
+  \todo{Our decision, in our words: does the method stay VAE-guided, with cosine on raw $x$ as the benchmark?}
 \end{frame}
 
 % 13c -------------------------------------------------------------------------
@@ -605,8 +605,8 @@ $};
     \bottomrule
   \end{tabular}}
   \end{center}
-  {\scriptsize [run] Per-node ROC-AUC, real vs injected (0.5 = chance), 40\% injection, seeds 1--3; 10\% and 100\% within $\approx$0.01. Bar for a structure-aware model: 0.82 / 0.91 / 0.89. PubMed pref.\ attachment likely reflects how we inject (uniform random endpoints), not a robust signal.\par}
-  \todo{Why does structure work on WikiCS but not on Cora / PubMed?}
+  {\scriptsize [run] Per-node ROC-AUC, real vs injected (0.5 = chance), 40\% injection, seeds 1--3; 10\% and 100\% within $\approx$0.01. Best structural score: 0.71 / 0.91 / 0.84; best score overall (incl.\ raw-$x$ cosine): 0.82 / 0.91 / 0.89.\par}
+  \todo{Why does structure work on WikiCS but not on Cora / PubMed? Is PubMed pref.\ attachment a real signal or a side effect of uniform random injection (our hypothesis)?}
 \end{frame}
 
 % 13f -------------------------------------------------------------------------
@@ -662,8 +662,8 @@ $};
 % 16 --------------------------------------------------------------------------
 \section{Conclusion}
 \begin{frame}{Limitations and Future Work}
-  \todo{Limitations: random injection vs adversarial edges, AE trained on features only, \dots (our assessment).}
-  \todo{Future work from [README]: VAE instead of AE, CiteSeer.}
+  \todo{Limitations (our assessment): random injection vs adversarial edges, VAE trained on features only, \dots}
+  \todo{Future work (our choice): e.g.\ structure-aware scores (VGAE), CiteSeer.}
 \end{frame}
 
 % 17 --------------------------------------------------------------------------
