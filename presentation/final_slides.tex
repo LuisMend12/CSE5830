@@ -447,6 +447,28 @@ $};
   \todo{Is the WikiCS gain over the control the VAE weighting working? Why there and not on Cora / PubMed?}
 \end{frame}
 
+% 12f -------------------------------------------------------------------------
+\begin{frame}{Clean Comparison: Every Model Tuned the Same Way}
+  {\scriptsize Fixes two weak points of the tuning above: settings chosen on a \textbf{separate selection seed} (101), and the uniform control \textbf{tuned on its own}.\par}
+  \begin{center}
+  \resizebox{0.92\linewidth}{!}{%
+  \begin{tabular}{llll}
+    \toprule
+    Model & Layer & Edge score $s(v,u)$ & Tuned \\
+    \midrule
+    Standard GCN & GCNConv & --- & training settings \\
+    Uniform control & weighted, $\epsilon = 1$ & --- ($1/\lvert\mathcal{N}(v)\rvert$) & training settings \\
+    VAE, $\sigma_x^2 = 0.5$ (current) & weighted & RBF on $\mu$, $\beta = 1$ & $\tau$, $\epsilon$ + training \\
+    VAE, $\sigma_x^2 = 0.002$ & weighted & RBF on $\mu$, $\beta = 0.004$ & $\tau$, $\epsilon$ + training \\
+    Adamic--Adar (baseline) & weighted & Adamic--Adar, observed graph & $\tau$, $\epsilon$ + training \\
+    Raw-feature cosine (baseline) & weighted & cosine of $x$ & $\tau$, $\epsilon$ + training \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  {\scriptsize [run, in progress] hyperopt TPE, 100 trials per model, validation accuracy on injection seed 101 at 40\%; evaluation on seeds 1--5 $\times$ 7 rates; same seeds, split and injected edges for all; code before 1a586b1. Paired comparisons: VAE vs uniform control; $\sigma_x^2 = 0.002$ vs 0.5; VAE vs Adamic--Adar and vs raw-feature cosine. Results pending.\par}
+  \todo{After the results: does the VAE weighting beat the tuned control and the simple baselines?}
+\end{frame}
+
 % 13 --------------------------------------------------------------------------
 \begin{frame}{Analysis: Do the Weights Down-Weight Injected Edges?}
   \begin{columns}
