@@ -176,6 +176,57 @@ After each step, the separation diagnostic tells us within minutes whether it he
 
 ---
 
+## Experiment: decoder-variance sweep (2026-12-09) [run]
+
+Luis asked to try different decoder variances. The goal was the value that increases our advantage the most.
+
+**Why β is the same knob as the variance.** With a Gaussian decoder of variance $\sigma_x^2$, the loss is
+$$\frac{\text{MSE}}{2\sigma_x^2} + \text{KL} = \frac{1}{2\sigma_x^2}\big(\text{MSE} + 2\sigma_x^2\,\text{KL}\big).$$
+So it has the same minimizer as `train_vae(beta = 2σ_x²)`. The sweep needed no new model code.
+
+**Setup**
+- **Code:** the earlier version (before `1a586b1`: μ, RBF, uniform ε part).
+- **Values tried:** σ_x² ∈ {0.5 (current), 0.2, 0.1, 0.05, 0.02, 0.01, 0.005, 0.002, 0.001}.
+- **Runs:** 5 seeds × 7 injection rates. Per dataset, the weighted GCN used the hyperopt-tuned settings, including the tuned τ and ε.
+- **Advantage:** weighted minus the ε = 1 control, paired by seed.
+- **Selection:** σ_x² is chosen by **validation** advantage; test is reported but not used for the choice.
+- **Raw files:** `results/sweep_var_2026-12-09/` (local).
+
+**Advantage (pp), mean over 5 seeds × 7 rates.** Each cell is validation / test; for WikiCS, the test value at rates ≥ 40% is in brackets.
+
+| σ_x² (β) | Cora | WikiCS | PubMed |
+|---|---|---|---|
+| **0.5 (1)**, current | **+0.09** / +0.31 | +0.31 / +0.54 (+0.72) | **+0.09** / +0.06 |
+| 0.1 (0.2) | −0.47 / −0.48 | −0.21 / −0.24 | +0.09 / +0.10 |
+| 0.02 (0.04) | −0.48 / −0.13 | +0.13 / +0.36 | +0.04 / −0.01 |
+| 0.005 (0.01) | −0.38 / +0.64 | +0.31 / +0.51 | +0.02 / −0.04 |
+| 0.002 (0.004) | −0.38 / +0.44 | +0.42 / **+0.69 (+1.00)**, 30/35 wins | +0.06 / −0.03 |
+| 0.001 (0.002) | −0.51 / +0.37 | **+0.44** / +0.66 (+0.94) | +0.05 / −0.02 |
+
+**What the VAE learned**, going from σ_x² = 0.5 to 0.001:
+
+| | Cora | WikiCS | PubMed |
+|---|---|---|---|
+| Validation reconstruction of $\mu$ (predict-the-average baseline) | 17.52 → 16.81 (17.05) | 3.42 → **0.80** (1.84) | 0.298 → 0.151 (0.151) |
+| Active units (of 64) | 0 → 63 | 0 → 64 | **0 → 0** |
+| Per-node AUC, cosine on $\mu$ (raw-$x$ benchmark) | 0.60 → 0.67 (0.82) | 0.75 → 0.87 (0.89) | 0.71 → 0.71 (0.89) |
+
+**Observations** (not conclusions):
+- **Chosen by validation:** Cora 0.5, i.e. no change. WikiCS 0.001–0.002. PubMed 0.5, though every value is within ±0.1 pp.
+- **WikiCS:** a smaller variance makes the VAE learn. Reconstruction falls below half the baseline, all units become active, and the AUC nearly reaches the benchmark. The chosen value adds about +0.1 to +0.15 pp of advantage on average, and about +0.2 to +0.3 pp at injection rates ≥ 40%. That is small next to the per-seed noise (≈ 0.5 pp), though it is a mean over 35 pairs.
+- **Cora:** units become active, but reconstruction barely beats the baseline and the AUC moves only 0.60 → 0.67. The validation advantage is negative for every σ_x² < 0.5. The test gains at 0.005 can't be selected, because validation disagrees with them.
+- **PubMed:** still fully collapsed at every variance. There are 0 active units and reconstruction equals the baseline. $\lVert\mu\rVert^2$ grows, but $\mu$ is the same vector for every node. So the variance alone isn't the bottleneck there.
+
+**Caveats**
+- τ and ε were tuned at σ_x² = 0.5. A more informative $\mu$ probably needs a different τ, so the smaller variances may be underrated.
+- Only 200 full-batch gradient steps were used.
+
+**Possible next steps** (ours to decide):
+1. Retune τ and ε at σ_x² = 0.002 on WikiCS.
+2. For Cora and PubMed: more gradient steps (§4) and a likelihood that fits the data (§2).
+
+---
+
 ## Decisions
 
 - ⏳ The likelihood for each dataset, and why.

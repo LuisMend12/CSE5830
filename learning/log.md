@@ -6,6 +6,16 @@ What has been done on the project, newest first. Each entry records what was don
 
 ---
 
+## 2026-12-09
+
+- ✅ **Decoder-variance sweep** (Luis asked; Claude ran it on nitro with the existing code via the equivalence β = 2σ_x²).
+  - **Setup:** σ_x² from 0.5 (current) down to 0.001; tuned weighted settings; 5 seeds × 7 rates; advantage over the ε = 1 control, selected on validation.
+  - **Chosen by validation:** Cora 0.5 (no change); WikiCS 0.001–0.002, which adds about +0.1 to +0.15 pp on average (+0.2 to +0.3 pp at ≥ 40%); PubMed shows no effect.
+  - **WikiCS VAE learns** at small σ_x²: reconstruction 0.80 vs baseline 1.84, 64 active units, AUC 0.87.
+  - **PubMed stays fully collapsed** at every value (0 active units).
+  - Tables in [vae-optimization.md](vae-optimization.md). Slides updated.
+  - ⏳ **Open:** retune τ at the new σ_x² on WikiCS; more steps and a better-fitting likelihood for Cora and PubMed (ours).
+
 ## 2026-12-08
 
 - ✅ **New note: [vae-optimization.md](vae-optimization.md)** (Luis asked; Claude explained). Covers:

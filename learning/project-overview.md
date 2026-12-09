@@ -72,6 +72,8 @@ Test accuracy (%), mean over seeds, clean → 100% injected:
 - Noise floor: the standard GCN rerun with identical code differed by 0 (Cora), ≤ 0.5 pp (WikiCS), ≤ 0.25 pp (PubMed).
 - Separation (40% injection, seeds 1–3, per-node ROC-AUC): RBF on VAE $\mu$ (what we ran) 0.59 / 0.78 / 0.66; cosine on raw $x$ 0.82 / 0.89 / 0.89 (Cora / WikiCS / PubMed). Details: [separation-experiments.md](separation-experiments.md).
 - VAE reconstruction is worse than predicting the average feature vector on all three datasets ([vae-explained.md](vae-explained.md)).
+- Hyperparameter tuning (2026-12-08): tuned VAE-weighted model beats its control on WikiCS by +0.7 to +1.0 pp from 40% injection up, on 5/5 seeds; Cora is mixed, PubMed ≈ 0.
+- Decoder-variance sweep (2026-12-09): a smaller σ_x² makes the WikiCS VAE learn and adds about +0.1 to +0.15 pp; no gain on Cora or PubMed, and PubMed stays collapsed ([vae-optimization.md](vae-optimization.md)).
 - VAE final KL: Cora ~0.04, WikiCS ~0.006, PubMed ~0.001.
 
 Raw outputs: `results/server_2026-12-07_multi/`, `results/server_2026-12-07_multi_eps1/` (local, not committed).
