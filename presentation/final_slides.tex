@@ -71,7 +71,42 @@
   \end{itemize}
 
   \vspace{0.2cm}
-  \figplaceholder{3.2cm}{toy graph: node $v$ with real neighbors and one injected neighbor (our own drawing)}
+  \begin{center}
+  \definecolor{clsA}{HTML}{257DE0}\definecolor{clsB}{HTML}{F47230}
+  \begin{tikzpicture}[
+      nd/.style={circle, draw=white, line width=0.8pt, minimum size=0.55cm, inner sep=0pt,
+                 font=\scriptsize\color{white}},
+      a/.style={nd, fill=clsA}, b/.style={nd, fill=clsB},
+      real/.style={draw=black!55, line width=0.8pt},
+      fake/.style={draw=black, line width=1.2pt, dashed}]
+    % class A community around v
+    \node[a, minimum size=0.7cm] (v) at (0,0) {$v$};
+    \node[a] (a1) at (-1.3, 0.75) {$a_1$};
+    \node[a] (a2) at (-1.5,-0.45) {$a_2$};
+    \node[a] (a3) at (-0.4,-1.05) {$a_3$};
+    \node[a] (a4) at (-2.5, 0.2) {};
+    \draw[real] (v)--(a1) (v)--(a2) (v)--(a3) (a1)--(a2) (a2)--(a4) (a1)--(a4) (a2)--(a3);
+    % class B community, far away in the graph
+    \node[b] (u) at (2.4, 0.35) {$u$};
+    \node[b] (b1) at (3.5, 0.95) {};
+    \node[b] (b2) at (3.6,-0.3) {};
+    \node[b] (b3) at (2.6,-0.85) {};
+    \draw[real] (u)--(b1) (u)--(b2) (u)--(b3) (b1)--(b2) (b2)--(b3);
+    % injected edge
+    \draw[fake] (v)--(u) node[midway, above, font=\scriptsize] {injected};
+    % aggregation
+    \node[anchor=west, font=\scriptsize, align=left] at (4.3,0.1)
+      {GCN update of $v$ averages \emph{all} neighbors:\\[2pt]
+       $h'_v \approx \tfrac14\big(h_{a_1}+h_{a_2}+h_{a_3}+\textcolor{clsB}{h_u}\big)$\\[2pt]
+       $\Rightarrow$ $\tfrac14$ of the message comes from\\ the wrong class};
+    % legend
+    \node[a, minimum size=0.3cm] at (4.45,-1.05) {};
+    \node[anchor=west, font=\tiny] at (4.6,-1.05) {class A};
+    \node[b, minimum size=0.3cm] at (5.85,-1.05) {};
+    \node[anchor=west, font=\tiny] at (6.0,-1.05) {class B};
+    \draw[fake] (7.0,-1.05)--(7.5,-1.05) node[right, font=\tiny] {injected edge};
+  \end{tikzpicture}
+  \end{center}
 \end{frame}
 
 % 3 ---------------------------------------------------------------------------
