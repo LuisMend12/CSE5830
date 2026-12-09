@@ -1,6 +1,8 @@
 # Separation Experiments: Can the VAE Tell Real Edges from Injected Ones?
 
-**Why this note:** the VAE-weighted model has not yet beaten the ε = 1 control (same layer, uniform weights) by more than run-to-run noise ([control-analysis.md](control-analysis.md)). One measured reason: the weights don't put real edges above injected ones. Mean $p(u \mid v)$ at 40% injection, seed 1, real / injected: Cora 0.18 / 0.19, WikiCS 0.014 / 0.032, PubMed 0.14 / 0.21. So before changing the GCN, we check whether any similarity score separates real from injected edges, and what makes it better.
+**Why this note:** the VAE-weighted model has not yet beaten the ε = 1 control (same layer, uniform weights) by more than run-to-run noise ([control-analysis.md](control-analysis.md)). So before changing the GCN, we check whether any similarity score separates real from injected edges, and what makes it better.
+
+(An earlier version of this note said the weights don't put real edges above injected ones, based on raw mean $p(u \mid v)$. That comparison was confounded by degree; see "Correction" below.)
 
 Symbols are in [notation.md](notation.md).
 
@@ -55,13 +57,68 @@ A diagnostic on nitro covers steps 1, 3 (fixed β only), 4, 5 and 6. It measures
 - For each score: global and per-node ROC-AUC.
 - Weight selectivity of the current $p(u \mid v)$ (ε = 0.1) at τ = 0.5, 0.1 and 0.02: the mean of $p(u \mid v)\cdot\deg(v)$ on real vs. injected edges. Both equal 1 when the weights are uniform.
 
-**Results:** pending; they will be added here.
+## Results [run]
+
+Script `diag_separation.py` on nitro. It uses the earlier code ($\mu$; uniform ε part), 40% injection, seeds 1–3; values are means over seeds, with a spread of about ±0.01.
+
+**Per-node ROC-AUC** (0.5 = chance):
+
+| Score | Cora | WikiCS | PubMed |
+|---|---|---|---|
+| Raw $x$, RBF | 0.71 | 0.88 | 0.72 |
+| **Raw $x$, cosine** | **0.82** | **0.89** | **0.89** |
+| $\mu$, RBF, β = 1 (the model we ran) | 0.59 | 0.78 | 0.66 |
+| $\mu$, cosine, β = 1 | 0.61 | 0.75 | 0.71 |
+| $\mu$ + variance (step 5), β = 1 | 0.50 | 0.44 | 0.47 |
+| $\mu$, RBF / cosine, β = 0.1 | 0.56 / 0.61 | 0.83 / 0.82 | 0.60 / 0.71 |
+| $\mu$, RBF / cosine, β = 0.01 | 0.58 / 0.60 | 0.86 / 0.86 | 0.56 / 0.72 |
+| $\mu$, RBF / cosine, β = 0 | 0.55 / 0.67 | 0.80 / 0.87 | 0.57 / 0.71 |
+
+Global AUCs show the same pattern, a few points lower.
+
+Observations:
+- **Raw features beat the VAE.** Raw-feature cosine separates best on all three datasets. The gap to the best VAE score is large on Cora (0.82 vs 0.67) and PubMed (0.89 vs 0.72), and small on WikiCS (0.89 vs 0.87).
+- **The model we ran is among the weakest settings.** RBF on $\mu$ at β = 1 is near the bottom on every dataset.
+- **Smaller β helps clearly only on WikiCS** (0.78 → 0.86). On Cora and PubMed there's no clear gain, and RBF on $\mu$ gets worse.
+- **Cosine on $\mu$ is the most stable VAE score across β.**
+- **The variance term is at or below chance at β = 1.** It only stops hurting at β = 0.01, and then only on WikiCS.
+
+**Selectivity of $p(u \mid v)$** (ε = 0.1, β = 1): mean $p(u \mid v)\cdot\deg(v)$ on real / injected edges. Both equal 1.0 when the weights are uniform.
+
+| τ | Cora | WikiCS | PubMed |
+|---|---|---|---|
+| 0.5 (what we ran) | 1.02 / 0.96 | 1.04 / 0.90 | 1.02 / 0.95 |
+| 0.1 | 1.05 / 0.86 | 1.15 / 0.63 | 1.08 / 0.81 |
+| 0.02 | 1.10 / 0.76 | 1.26 / 0.36 | 1.14 / 0.64 |
+
+At τ = 0.5, injected edges get only 4–10% less than a uniform share. A smaller τ makes the weights much more selective without changing the ranking.
+
+**Correction.** Real edges get more weight than injected ones in every setting once degree is taken into account.
+- The earlier comparison used raw mean $p(u \mid v)$ (Cora 0.18 / 0.19; injected higher on WikiCS and PubMed). That was likely confounded by degree: $p(u \mid v) \approx 1/\deg(v)$, real edges cluster at high-degree nodes, and injected edges land on random nodes.
+- Corrected statement: the weights rank real edges above injected ones, but weakly (per-node AUC 0.59–0.78), and at τ = 0.5 they stay close to uniform.
+
+**VAE vs predict-the-average baseline:** VAE reconstruction is worse than a constant on all three datasets (details in [vae-explained.md](vae-explained.md) §5).
+
+**Not tested here:** GCN accuracy (step 7), the AE (step 2), KL annealing (step 3), other injection rates.
+
+---
+
+## Decision (Luis, 2026-12-08)
+
+- **The method stays VAE-guided.** Raw-feature cosine is **not** adopted as the method. It is the **separation benchmark** the VAE should reach or beat: per-node AUC 0.82 / 0.89 / 0.89.
+- Options discussed for making the VAE useful (which to try is ours):
+  1. **Make $\mu$ informative**, then use cosine on $\mu$: a likelihood that fits the data, collapse fixes, more training steps ([vae-explained.md](vae-explained.md) §8).
+  2. **Score edges with the VAE's own probabilistic model**, e.g. how well one node's latent code explains the other's features under the decoder, $p(x_v \mid z_u)$. This needs a decoder that has learned something.
+  3. **Use the VAE uncertainty**, once $\sigma$ is no longer ≈ 1.
+  4. **Combine raw $x$ and the VAE.** We'd have to argue that the VAE still guides the weights.
+- **Workflow:** each VAE variant we write gets the separation diagnostic first (reconstruction vs baseline, per-node AUC, selectivity). Only a variant close to the benchmark goes to full paired GCN runs, with a control that matches the layer after `1a586b1`.
 
 ---
 
 ## Decisions
 
-- ⏳ Which similarity and which VAE setting to carry into the GCN (after the results).
+- ✅ Stay VAE-guided; raw-feature cosine is the benchmark, not the method (Luis).
+- ⏳ Which VAE change to try first (options 1–4 above).
 - ⏳ Whether to write a plain AE for step 2, and KL annealing for step 3 (ours to write).
 - ⏳ Whether the variance enters the weights (step 5).
 - ⏳ The τ range to tune, and the control for the symmetric layer (step 7).

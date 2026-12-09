@@ -70,7 +70,8 @@ Test accuracy (%), mean over seeds, clean → 100% injected:
 
 - Paired ε = 0.1 − ε = 1, largest gap at any rate: Cora 1.2 pp (sign flips), WikiCS 0.4 pp, PubMed 0.2 pp.
 - Noise floor: the standard GCN rerun with identical code differed by 0 (Cora), ≤ 0.5 pp (WikiCS), ≤ 0.25 pp (PubMed).
-- Mean weight, real / injected edges (seed 1, 40%): Cora 0.18 / 0.19, WikiCS 0.014 / 0.032, PubMed 0.14 / 0.21.
+- Separation (40% injection, seeds 1–3, per-node ROC-AUC): RBF on VAE $\mu$ (what we ran) 0.59 / 0.78 / 0.66; cosine on raw $x$ 0.82 / 0.89 / 0.89 (Cora / WikiCS / PubMed). Details: [separation-experiments.md](separation-experiments.md).
+- VAE reconstruction is worse than predicting the average feature vector on all three datasets ([vae-explained.md](vae-explained.md)).
 - VAE final KL: Cora ~0.04, WikiCS ~0.006, PubMed ~0.001.
 
 Raw outputs: `results/server_2026-12-07_multi/`, `results/server_2026-12-07_multi_eps1/` (local, not committed).
@@ -82,7 +83,8 @@ Raw outputs: `results/server_2026-12-07_multi/`, `results/server_2026-12-07_mult
 **Observed:**
 - Both weighted-layer models lose much less accuracy than the standard GCN on WikiCS and PubMed, and at high rates on Cora.
 - The ε = 1 control (no VAE effect) shows the same gain. Paired by seed, the VAE weighting changes accuracy by about as much as run-to-run noise, with no consistent sign.
-- The weights don't put real edges above injected ones; on WikiCS and PubMed injected edges get more weight on average.
+- The weights rank real edges above injected ones, but weakly, and at τ = 0.5 they stay close to uniform. (An earlier version said the opposite, based on raw mean weights confounded by degree.)
+- Raw-feature cosine separates real from injected edges better than any VAE score tried. Decision (Luis): the method stays VAE-guided, with raw-feature cosine as the benchmark to reach.
 
 **Hypotheses (not established):**
 - **H1:** in the tested setting, the VAE weighting adds about nothing.

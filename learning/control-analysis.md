@@ -90,7 +90,7 @@ So the normalization difference follows from the method's design choice to make 
 - **ε = 0.1 vs the ε = 1 control** (same layer): close on Cora, WikiCS and PubMed. Paired by seed, the mean difference is at most 0.4 / 0.2 / 1.2 pp (WikiCS / PubMed / Cora) at any rate, with no consistent sign.
 - **The ε = 1 control vs the standard GCN** (different layers): the control is more accurate on WikiCS and PubMed at every rate (WikiCS up to +17.9 pp). It's already ahead at 0% injection: +3.0 and +1.5 pp.
 - **Run-to-run variation:** the standard GCN, same code and seeds, differed by up to 0.5 pp (WikiCS) and 0.25 pp (PubMed) per seed between two runs. On Cora it reproduced exactly. That is about as large as some of the ε differences above.
-- **Weights vs similarity:** in seed 1 at 40%, injected edges have lower mean similarity but higher mean weight than real ones, on all three datasets. These are global means, not per node.
+- **Weights vs similarity:** in seed 1 at 40%, injected edges have lower mean similarity but higher mean weight than real ones, on all three datasets. These are global means, not per node. **Correction (2026-12-08):** this comparison was likely confounded by degree. Normalized by degree, real edges get more weight than injected ones in every setting, but only slightly at τ = 0.5 ([separation-experiments.md](separation-experiments.md)).
 
 **What these observations mean is open** (questions below). In particular, these are **hypotheses, not established results**:
 - (H1) "the VAE weighting adds ~nothing";
