@@ -21,6 +21,7 @@ Each topic gets its own file. A file covers:
 - [vae-explained.md](vae-explained.md): the VAE through our code (model, encoder, ELBO, what MSE assumes), what it actually learned (worse than predicting the average), and every lever for improving it
 - [vae-optimization.md](vae-optimization.md): playbook for improving the VAE: scoreboard, diagnostics, every lever (likelihood, collapse, optimization, capacity, data, use of μ, probabilistic scores), protocol and suggested order
 - [vgae.md](vgae.md): bringing graph structure in (structure-input VAE vs VGAE), PyG VGAE API, traps (noisy training graph, memorization), and structural baselines (common neighbors, Jaccard, Adamic–Adar) a structure-aware model must beat
+- [ablation.md](ablation.md): τ and ε ablation at 40% injection (setup, results per dataset, observations); Cora done, PubMed and WikiCS running
 - [clean-comparison.md](clean-comparison.md): every model tuned the same way on a separate selection seed: standard GCN, uniform control, VAE (two σ_x²), Adamic–Adar and raw-feature cosine baselines in the same layer
 - [concepts.md](concepts.md): what we need to know from the class for each part of the project, with lecture pages and MIT readings
 - [notation.md](notation.md): definitions of every symbol used in the project

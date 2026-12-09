@@ -8,6 +8,11 @@ What has been done on the project, newest first. Each entry records what was don
 
 ## 2026-12-09
 
+- 🔄 **τ / ε ablation** (Luis asked; Claude ran it, harness only). 40% injection, seeds 1–5, tuned training settings, both VAEs. Details in [ablation.md](ablation.md).
+  - **Cora done:** small τ (0.01–0.03) concentrates the weights and costs about 3–5 pp; the best τ (≈ 0.3) keeps them near uniform. ε changes accuracy by at most about 0.5 pp, inside the seed spread.
+  - PubMed and WikiCS running; figure and slide to follow.
+- ✅ **Toy-graph illustration** on the Motivation slide (Claude drew it in TikZ): node $v$ with real class-A neighbors and one injected class-B neighbor $u$; ¼ of $v$'s averaged message comes from the wrong class. Redraw it if we want it to be our own.
+
 - ✅ **Effective-neighbor diagnostic** (Claude ran it; measurement only). Details in [analysis-so-far.md](analysis-so-far.md) §6.
   - $N_{\text{eff}}/\deg$ is 0.96–0.99 on Cora and PubMed in every setting: the weights are nearly uniform, and injected edges get about their share of the weight.
   - WikiCS (σ² = 0.002, tuned τ) reaches 0.59: injected edges get 36% of the weight while making up 51% of the neighbors.
