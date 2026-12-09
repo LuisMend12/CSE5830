@@ -8,6 +8,15 @@ What has been done on the project, newest first. Each entry records what was don
 
 ## 2026-12-08
 
+- ✅ **New note: [vae-optimization.md](vae-optimization.md)** (Luis asked; Claude explained). Covers:
+  - a scoreboard: reconstruction vs. average baseline → separation AUC → paired Δ;
+  - what to log, with a symptom → cause → lever table;
+  - the levers: likelihood (Bernoulli, learned variance, feature scale), collapse (β, annealing, cyclical, free bits), optimization (steps vs epochs, held-out stopping), capacity and denoising, training data, use of μ (cosine, PCA baseline, τ), probabilistic scores (decoder likelihood, uncertainty, posterior divergence);
+  - a protocol: separate injection seed for selection, ≥ 3 seeds, report every variant.
+  From our logs: the Cora loss is still falling at epoch 200 while the KL shrinks, so the model is both undertrained and collapsing.
+  - ⏳ **Open:** likelihood per dataset, annealing vs free bits, VAE on all nodes, order of levers (ours).
+- ✅ **Hyperparameter tuning finished** (hyperopt TPE, 100 trials per model and dataset; earlier code). Tuned VAE-weighted minus control (paired, test): WikiCS +0.7 to +1.0 pp from 40% up, winning on 5/5 seeds; Cora mixed; PubMed ≈ 0. Tuned τ / ε: Cora 0.36 / 0.31, WikiCS 0.11 / 0.43, PubMed 0.077 / 0.89. Caveats: the control isn't tuned on its own; seed 1 is used for both tuning and evaluation. Added to the slides (two "Results After Tuning" slides).
+
 - ✅ **Separation diagnostic results** (run by Claude on nitro; earlier code, 40% injection, seeds 1–3). Per-node ROC-AUC, Cora / WikiCS / PubMed: cosine on raw $x$ 0.82 / 0.89 / 0.89; RBF on $\mu$ at β = 1 (what we ran) 0.59 / 0.78 / 0.66; best VAE score 0.67 / 0.87 / 0.72. Smaller β clearly helps only on WikiCS. The variance-aware distance is at or below chance at β = 1. At τ = 0.5 the weights stay close to uniform. Full tables in [separation-experiments.md](separation-experiments.md).
   - **Correction:** earlier entries said injected edges get a higher mean weight. That comparison was likely confounded by degree. Normalized by degree, real > injected in every setting, but weakly. Fixed in control-analysis.md, project-overview.md and separation-experiments.md; older log entries are left as written.
   - **VAE vs predict-the-average baseline:** reconstruction is worse than a constant on all three datasets (Cora 17.82 vs 17.22, WikiCS 2.01 vs 1.84, PubMed 0.346 vs 0.153), with KL ≈ 0. This is direct evidence of collapse, plus only 200 gradient steps.
