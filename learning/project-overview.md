@@ -142,6 +142,7 @@ Details and code trace: [control-analysis.md](control-analysis.md).
 | Class concepts behind each step | [concepts.md](concepts.md) |
 | The control and the layer difference | [control-analysis.md](control-analysis.md) |
 | Symmetric layer proposal and draft review | [symmetric-vae-layer.md](symmetric-vae-layer.md) |
+| Analysis so far: evidence, bottlenecks, ways to improve | [analysis-so-far.md](analysis-so-far.md) |
 | Do VAE similarities separate real from injected edges? | [separation-experiments.md](separation-experiments.md) |
 | VAE explained / how to optimize it | [vae-explained.md](vae-explained.md), [vae-optimization.md](vae-optimization.md) |
 | Graph structure, VGAE, structural baselines | [vgae.md](vgae.md) |

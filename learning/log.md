@@ -8,6 +8,12 @@ What has been done on the project, newest first. Each entry records what was don
 
 ## 2026-12-09
 
+- ✅ **New note: [analysis-so-far.md](analysis-so-far.md)** (Luis asked to analyze what we have; Claude summarized it, labeling observed vs hypothesis).
+  - **Approach and evidence:** the current approach and an evidence table with strength ratings.
+  - **Bottleneck chain (hypothesis):** the VAE barely learns → weak separation → near-uniform weights → gain ≈ control. The VAE helps only where it separates (WikiCS).
+  - **Improvements ranked by evidence:** A make the VAE learn; B sharper weights; C VGAE with features + structure; D probabilistic edge scores; E rigor and controls.
+  - ⏳ **Open:** what to fix first, framing, which control, where the bottleneck is (ours).
+
 - 🔄 **Clean comparison launched** (Luis asked for more results; Claude set it up and is running it on nitro; earlier code). New note: [clean-comparison.md](clean-comparison.md).
   - **Models (same seeds, split, edges):** standard GCN, uniform control, VAE σ_x² = 0.5, VAE σ_x² = 0.002, Adamic–Adar and raw-feature cosine baselines in the same layer.
   - **Tuning:** 100 hyperopt trials per model on validation accuracy, using a **separate selection seed (101)**. The uniform control is **tuned on its own**.
