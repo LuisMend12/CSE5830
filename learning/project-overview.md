@@ -73,6 +73,7 @@ Test accuracy (%), mean over seeds, clean → 100% injected:
 - Separation (40% injection, seeds 1–3, per-node ROC-AUC): RBF on VAE $\mu$ (what we ran) 0.59 / 0.78 / 0.66; cosine on raw $x$ 0.82 / 0.89 / 0.89 (Cora / WikiCS / PubMed). Details: [separation-experiments.md](separation-experiments.md).
 - VAE reconstruction is worse than predicting the average feature vector on all three datasets ([vae-explained.md](vae-explained.md)).
 - Hyperparameter tuning (2026-12-08): tuned VAE-weighted model beats its control on WikiCS by +0.7 to +1.0 pp from 40% injection up, on 5/5 seeds; Cora is mixed, PubMed ≈ 0.
+- Structural baselines (2026-12-09): common neighbors / Adamic–Adar reach per-node AUC 0.71 / 0.91 / 0.57 (Cora / WikiCS / PubMed), so structure beats features only on WikiCS ([vgae.md](vgae.md)).
 - Decoder-variance sweep (2026-12-09): a smaller σ_x² makes the WikiCS VAE learn and adds about +0.1 to +0.15 pp; no gain on Cora or PubMed, and PubMed stays collapsed ([vae-optimization.md](vae-optimization.md)).
 - VAE final KL: Cora ~0.04, WikiCS ~0.006, PubMed ~0.001.
 
@@ -135,6 +136,8 @@ Details and code trace: [control-analysis.md](control-analysis.md).
 | The control and the layer difference | [control-analysis.md](control-analysis.md) |
 | Symmetric layer proposal and draft review | [symmetric-vae-layer.md](symmetric-vae-layer.md) |
 | Do VAE similarities separate real from injected edges? | [separation-experiments.md](separation-experiments.md) |
+| VAE explained / how to optimize it | [vae-explained.md](vae-explained.md), [vae-optimization.md](vae-optimization.md) |
+| Graph structure, VGAE, structural baselines | [vgae.md](vgae.md) |
 | Edge trust as a latent variable (extension idea) | [variational-weights.md](variational-weights.md) |
 | Original AE plan and hand-offs | [autoencoder-plan.md](autoencoder-plan.md) |
 | Symbols | [notation.md](notation.md) |

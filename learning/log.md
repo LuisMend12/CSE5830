@@ -8,6 +8,17 @@ What has been done on the project, newest first. Each entry records what was don
 
 ## 2026-12-09
 
+- ✅ **New note: [vgae.md](vgae.md)** (Luis asked to train the VAE on structure, or switch to a VGAE). Claude did not write the model, because it is graded method code. The note covers the two options, the VGAE equations and PyG API, the traps (training on the noisy graph, memorizing observed edges, mandatory structural baselines), and the open decisions.
+- ✅ **Structural-baseline diagnostic** (run by Claude on nitro; observed noisy graph; seeds 1–3; rates 10/40/100%). Per-node AUC at 40%:
+
+  | | Cora | WikiCS | PubMed |
+  |---|---|---|---|
+  | Common neighbors / Adamic–Adar | 0.71 | 0.91 | 0.57 |
+  | Raw-feature cosine | 0.82 | 0.89 | 0.89 |
+
+  Structure is the best signal on WikiCS and weaker than features on Cora and PubMed. On PubMed, preferential attachment reaches 0.84, likely because of how edges are injected. The rate barely matters. A VGAE has to reach 0.82 / 0.91 / 0.89. Tables in vgae.md.
+  - ⏳ **Open:** VGAE design (features + structure?, training graph, memorization, edge score, replaces or complements the VAE). Ours to decide and write.
+
 - ✅ **Decoder-variance sweep** (Luis asked; Claude ran it on nitro with the existing code via the equivalence β = 2σ_x²).
   - **Setup:** σ_x² from 0.5 (current) down to 0.001; tuned weighted settings; 5 seeds × 7 rates; advantage over the ε = 1 control, selected on validation.
   - **Chosen by validation:** Cora 0.5 (no change); WikiCS 0.001–0.002, which adds about +0.1 to +0.15 pp on average (+0.2 to +0.3 pp at ≥ 40%); PubMed shows no effect.
