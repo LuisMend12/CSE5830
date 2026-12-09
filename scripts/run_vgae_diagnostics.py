@@ -90,8 +90,13 @@ def run_one(data, name: str, seed: int, rate: float, args, config: dict) -> dict
     model, info = train_vgae(data.x, edge_index, seed, **config)
     with torch.no_grad():
         scores = edge_scores(model, data.x, edge_index).detach()
-        mu, logstd = encode_nodes(model, data.x, edge_index)
         weights = scores_to_weights(scores, edge_index, data.num_nodes, args.tau, args.epsilon)
+        try:
+            mu, logstd = encode_nodes(model, data.x, edge_index)
+            latent = latent_stats(mu, logstd)
+        except (ValueError, NotImplementedError) as err:  # report, don't hide: latent stats become NaN
+            print(f"WARNING encode_nodes failed ({err}); kl_per_node / active_units set to NaN", flush=True)
+            latent = {"kl_per_node": float("nan"), "active_units": float("nan")}
     if scores.shape != (edge_index.size(1),):
         raise ValueError(f"edge_scores must return shape [{edge_index.size(1)}], got {tuple(scores.shape)}")
 
@@ -102,7 +107,7 @@ def run_one(data, name: str, seed: int, rate: float, args, config: dict) -> dict
         row["global_auc"] = float(roc_auc_score(real, s))
         row["per_node_auc"], row["auc_nodes"] = per_node_auc(s, real, edge_index[1].cpu().numpy())
     row.update(weight_stats(weights, edge_index[1], is_injected, data.num_nodes))
-    row.update(latent_stats(mu, logstd))
+    row.update(latent)
     row.update({f"info_{k}": v for k, v in info.items()})
     return row
 

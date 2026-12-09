@@ -299,14 +299,14 @@ $};
     p(u \mid v) = (1-\epsilon)\,\frac{\exp\!\big(s(v,u)/\tau\big)}{\sum_{w \in \mathcal{N}(v)} \exp\!\big(s(v,w)/\tau\big)} + \frac{\epsilon}{\lvert \mathcal{N}(v)\rvert}
   \]
   {\footnotesize [code] What we ran: $s(v,u) = \exp\!\big(-\lVert z_v - z_u\rVert_2^2 / 2\sigma^2\big)$ (RBF, \emph{not} cosine), $\sigma$ = mean $\lVert z_v - z_u\rVert_2$ over the current edges (injected ones included); same $p(u \mid v)$ with $\tau = 0.5$, $\epsilon = 0.1$.\par}
-  \todo{Explain in our words: what $\tau$ does (small vs large), and why $\epsilon > 0$ matters. Connect to class: softmax = Gibbs distribution, $\epsilon$-term = two-component mixture.}
+  \todo{Explain in our words: what $\tau$ does (small vs large), and why $\epsilon > 0$ matters (our ``Ablations'' slide already explains both; reuse it). Connect to class: softmax = Gibbs distribution, $\epsilon$-term = two-component mixture.}
   \todo{What happens at the extremes: $\epsilon = 1$? $\tau \to \infty$? $\tau \to 0$?}
 \end{frame}
 
 % 9 ---------------------------------------------------------------------------
 \begin{frame}{Step 4: Weighted GCN}
   \todo{Our layer update with $p(u \mid v)$ replacing the uniform/degree weights; how the self-loop is handled separately [README step 4].}
-  \todo{What is the ``importance correction'' and what does the ablation remove? (Still undefined. Decide before the talk.)}
+  \todo{The README's ``without importance correction'' ablation was never defined or run (issue \#6). Decide: define it (what exactly does it remove?) or drop it from the slides and README.}
 \end{frame}
 
 % 10 --------------------------------------------------------------------------
@@ -327,7 +327,7 @@ $};
     \item 2-layer GCNs, hidden 64, Adam (lr 0.01, wd $5\times10^{-4}$), early stop on val.\ accuracy; 5 seeds
     \item Same settings also run on WikiCS (11,701 nodes, 300 continuous features, 10 classes, 215,603 undirected edges) and PubMed (19,717 nodes, 500 TF-IDF features, 3 classes, 44,324 undirected edges); $\epsilon = 1$ control run on all three
   \end{itemize}
-  \todo{Why these choices, and why they differ from the README? Ablation not run yet.}
+  \todo{Why these choices, and why they differ from the README?}
 \end{frame}
 
 % 10b -------------------------------------------------------------------------
@@ -500,9 +500,37 @@ $};
     \bottomrule
   \end{tabular}}
   \end{center}
-  {\scriptsize [run, in progress] hyperopt TPE, 100 trials per model, validation accuracy on injection seed 101 at 40\%; evaluation on seeds 1--5 $\times$ 7 rates; same seeds, split and injected edges for all; code before 1a586b1. Paired comparisons: VAE vs uniform control; $\sigma_x^2 = 0.002$ vs 0.5; VAE vs Adamic--Adar and vs raw-feature cosine. Results pending.\\
-  ogbn-arxiv (running): 169k nodes, official OGB time split, 30 trials per model; sparse edge injection from the same distribution (different random stream).\par}
-  \todo{After the results: does the VAE weighting beat the tuned control and the simple baselines?}
+  {\scriptsize [run] hyperopt TPE, 100 trials per model, validation accuracy on injection seed 101 at 40\%; evaluation on seeds 1--5 $\times$ 7 rates; same seeds, split and injected edges for all; code before 1a586b1. Results on the next two slides.\\
+  ogbn-arxiv: 169k nodes, official OGB time split, 30 trials per model; sparse edge injection from the same distribution (different random stream).\par}
+\end{frame}
+
+% 12g -------------------------------------------------------------------------
+\begin{frame}{Clean Comparison: Test Accuracy vs Injection Rate}
+  \centering\includegraphics[width=\linewidth]{clean_comparison.pdf}\\[-2pt]
+  \raggedright
+  {\scriptsize [run] Mean over seeds 1--5; std $\le$ 1.8 pp on Cora, $\le$ 0.7 pp on the others (40\% and 100\%). All weighted models use our layer; only the edge score differs. Each model tuned on its own (selection seed 101).\par}
+\end{frame}
+
+% 12h -------------------------------------------------------------------------
+\begin{frame}{Clean Comparison: Paired Difference vs the Uniform Control}
+  \begin{center}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{lcccccccc}
+    \toprule
+    & \multicolumn{2}{c}{Cora} & \multicolumn{2}{c}{WikiCS} & \multicolumn{2}{c}{PubMed} & \multicolumn{2}{c}{ogbn-arxiv} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+    Model $-$ uniform (pp) & 40\% & 100\% & 40\% & 100\% & 40\% & 100\% & 40\% & 100\% \\
+    \midrule
+    Standard GCN & $-1.5$ (0) & $-3.7$ (0) & $-7.3$ (0) & $-12.0$ (0) & $-4.8$ (0) & $-6.8$ (0) & $-1.7$ (0) & $-5.5$ (0) \\
+    VAE, $\sigma_x^2 = 0.5$ & $-0.4$ (0) & $-0.3$ (1) & $+1.3$ (5) & $+1.3$ (5) & $+0.7$ (5) & $+0.8$ (5) & $+0.7$ (3) & $+0.5$ (3) \\
+    VAE, $\sigma_x^2 = 0.002$ & $-0.5$ (2) & $-0.1$ (2) & $+1.2$ (5) & $+1.4$ (5) & $+0.1$ (4) & $+0.3$ (4) & $+0.2$ (4) & $+0.0$ (2) \\
+    Adamic--Adar & $-0.1$ (2) & $+0.6$ (3) & $+1.1$ (5) & $+1.1$ (5) & $+0.1$ (2) & $+0.1$ (3) & $+0.6$ (4) & $+1.4$ (5) \\
+    Raw-feature cosine & $+0.8$ (5) & $+2.2$ (5) & $+1.8$ (5) & $+2.0$ (5) & $+0.7$ (5) & $+0.8$ (5) & $+1.8$ (5) & $+1.6$ (5) \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  {\scriptsize [run] Test accuracy, paired by seed (same split and injected edges); brackets: seeds of 5 where the model beats the uniform control. Uniform control = our layer with $\epsilon = 1$, tuned on its own.\par}
+  \todo{What does each row say about the layer, the VAE weighting, and the VAE vs the simple baselines?}
 \end{frame}
 
 % 13 --------------------------------------------------------------------------
@@ -705,6 +733,33 @@ $};
   \todo{Our hypothesis and what each outcome would mean for the report.}
 \end{frame}
 
+% 13h -------------------------------------------------------------------------
+\begin{frame}{First VGAE Results (Cora): Edge Ranking and Weights}
+  \begin{center}
+  \small
+  \begin{tabular}{lccccc}
+    \toprule
+    Injection & Per-node AUC & Held-out AUC & $N_{\text{eff}}/\deg$ & Weight on injected & Injected share \\
+    \midrule
+    10\% & 0.83 & 0.87 & 0.99 & 0.10 & 0.11 \\
+    40\% & \textbf{0.81} & 0.77 & 0.99 & 0.29 & 0.32 \\
+    100\% & 0.77 & 0.66 & 0.97 & 0.49 & 0.53 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{4pt}
+  \begin{tabular}{lccc}
+    \toprule
+    Per-node AUC at 40\% (Cora) & VAE ($\beta{=}1$) & Best structural & Raw-feature cosine \\
+    \midrule
+    & 0.59 & 0.71 & 0.82 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  {\scriptsize [run] Our VGAE (GCN encoder, inner-product decoder, 10\% of edge pairs held out), seeds 1--3, scored with $\sigma(\mu_u^\top\mu_v)$ on the observed edges (about 90\% of them were training positives, injected ones included). Weights: softmax with $\tau = 0.5$, $\epsilon = 0.1$, not tuned. Held-out AUC: held-out observed edges vs random non-edges. KL and active units pending (\texttt{encode\_nodes}). WikiCS and PubMed running; no GCN accuracy yet.\par}
+  \todo{The VGAE ranks edges much better than the VAE, but the weights stay near uniform at $\tau = 0.5$. What would we change, and what must stay out-of-sample?}
+\end{frame}
+
 % 14 --------------------------------------------------------------------------
 %\begin{frame}{Ablations: $\tau$ and $\epsilon$}
 %  \figplaceholder{3.0cm}{accuracy at a fixed injection rate vs $\tau$ and vs $\epsilon$}
@@ -750,12 +805,33 @@ $};
 \end{frame}
 
 % 18 --------------------------------------------------------------------------
-\begin{frame}{References}
-  \small
-  \begin{itemize}
+\begin{frame}{References (1/2): Models and Methods}
+  \scriptsize
+  \begin{itemize}\setlength{\itemsep}{1pt}
     \item T.~N.~Kipf and M.~Welling. Semi-supervised classification with graph convolutional networks. \emph{ICLR}, 2017.
+    \item D.~P.~Kingma and M.~Welling. Auto-encoding variational Bayes. \emph{ICLR}, 2014.
+    \item T.~N.~Kipf and M.~Welling. Variational graph auto-encoders. \emph{NIPS Workshop on Bayesian Deep Learning}, arXiv:1611.07308, 2016.
+    \item J.~Gilmer, S.~S.~Schoenholz, P.~F.~Riley, O.~Vinyals, and G.~E.~Dahl. Neural message passing for quantum chemistry. \emph{ICML}, 2017.
+    \item I.~Higgins et al. $\beta$-VAE: Learning basic visual concepts with a constrained variational framework. \emph{ICLR}, 2017.
+    \item Y.~Rong, W.~Huang, T.~Xu, and J.~Huang. DropEdge: Towards deep graph convolutional networks on node classification. \emph{ICLR}, 2020.
+    \item L.~A.~Adamic and E.~Adar. Friends and neighbors on the web. \emph{Social Networks}, 25(3):211--230, 2003.
+    \item D.~Liben-Nowell and J.~Kleinberg. The link-prediction problem for social networks. \emph{JASIST}, 58(7):1019--1031, 2007.
+    \item J.~Bergstra, R.~Bardenet, Y.~Bengio, and B.~K\'egl. Algorithms for hyper-parameter optimization. \emph{NeurIPS}, 2011.
+    \item J.~Bergstra, D.~Yamins, and D.~Cox. Making a science of model search: Hyperparameter optimization in hundreds of dimensions for vision architectures. \emph{ICML}, 2013.
   \end{itemize}
-  \todo{Add the papers we cite (proposal literature survey, dataset source).}
+  \todo{Keep only the papers we actually cite or use; check each entry before the report.}
+\end{frame}
+
+\begin{frame}{References (2/2): Datasets and Software}
+  \scriptsize
+  \begin{itemize}\setlength{\itemsep}{1pt}
+    \item P.~Sen, G.~Namata, M.~Bilgic, L.~Getoor, B.~Gallagher, and T.~Eliassi-Rad. Collective classification in network data. \emph{AI Magazine}, 29(3):93--106, 2008. (Cora)
+    \item G.~Namata, B.~London, L.~Getoor, and B.~Huang. Query-driven active surveying for collective classification. \emph{Workshop on Mining and Learning with Graphs (MLG)}, 2012. (PubMed)
+    \item Z.~Yang, W.~W.~Cohen, and R.~Salakhutdinov. Revisiting semi-supervised learning with graph embeddings. \emph{ICML}, 2016. (Planetoid versions of Cora and PubMed)
+    \item P.~Mernyei and C.~Cangea. Wiki-CS: A Wikipedia-based benchmark for graph neural networks. \emph{ICML Workshop on Graph Representation Learning and Beyond}, arXiv:2007.02901, 2020.
+    \item W.~Hu, M.~Fey, M.~Zitnik, Y.~Dong, H.~Ren, B.~Liu, M.~Catasta, and J.~Leskovec. Open Graph Benchmark: Datasets for machine learning on graphs. \emph{NeurIPS}, 2020. (ogbn-arxiv)
+    \item M.~Fey and J.~E.~Lenssen. Fast graph representation learning with PyTorch Geometric. \emph{ICLR Workshop on Representation Learning on Graphs and Manifolds}, 2019.
+  \end{itemize}
 \end{frame}
 
 % Backup ----------------------------------------------------------------------
