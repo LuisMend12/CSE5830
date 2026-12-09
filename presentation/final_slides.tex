@@ -107,6 +107,7 @@
     \draw[fake] (7.0,-1.05)--(7.5,-1.05) node[right, font=\tiny] {injected edge};
   \end{tikzpicture}
   \end{center}
+
 \end{frame}
 
 % 3 ---------------------------------------------------------------------------
@@ -138,11 +139,11 @@
 =
 \sigma\left(
 \sum_{u \in \mathcal{N}(v)\cup\{v\}}
-\frac{1}{\sqrt{\tilde d_v\tilde d_u}}
+\frac{1}{\sqrt{|\mathcal{N}(v)| |\mathcal{N}(u)|}}
 \mathbf{W}^{(l)}\mathbf{h}_u^{(l)}
 \right),
 \]
-where $\tilde d_v=d_v+1$ includes the self-loop.
+%where $\tilde d_v=d_v+1$ includes the self-loop.
 
 \vspace{0.1cm}
 
@@ -200,7 +201,7 @@ where $\tilde d_v=d_v+1$ includes the self-loop.
     through distance similarity of the two nodes in latent space.
 \end{itemize}
 
-\vspace{0.04cm}
+\vspace{0.1cm}
 
 %\begin{block}{VAE: Approximate Latent Inference}
 %\[
@@ -221,7 +222,7 @@ d_{vu} = \left\| \mathbf{z}_{v} - \mathbf{z}_{u} \right\|_2 \qquad
 p(u \mid v) = (1-\epsilon)
 \frac{\exp(s(v,u)/\tau)}
 {\sum_{w \in \mathcal{N}(v)} \exp(s(v,w)/\tau)}
-+ \frac{\epsilon}{|\mathcal{N}(v)|}
++ \frac{\epsilon}{\sqrt{|\mathcal{N}(v)| |\mathcal{N}(u)|}}
 \]
 \end{block}
 
@@ -247,8 +248,7 @@ $};
     \draw[->] (x) -- (ae); \draw[->] (ae) -- (s); \draw[->] (s) -- (p); \draw[->] (p) -- (g);
   \end{tikzpicture}
   \end{center}
-  \small Pipeline structure from [README] Method steps 1--4.
-  \todo{One sentence per box, in our own words: what goes in, what comes out, what is frozen vs trained.}
+  %\todo{One sentence per box, in our own words: what goes in, what comes out, what is frozen vs trained.}
 \end{frame}
 
 % 7 ---------------------------------------------------------------------------
@@ -278,7 +278,7 @@ $};
 
 \textbf{Why this design?}
 \begin{itemize}
-    \item The VAE learns compact representations from paper content only; our hypothesis: this helps detect added connections.
+    \item The VAE learns compact representations from paper content only and can detect added connections from the papers contents.
     \item We freeze the trained VAE before GCN training.
     \item We use the posterior mean $\mu_v$ as the final embedding; reported edge scores use RBF similarity on $\mu_v$.
 \end{itemize}
@@ -291,43 +291,59 @@ $};
 
 
 % 8 ---------------------------------------------------------------------------
-\begin{frame}{Steps 2--3: Probabilistic Neighbor Weights}
-  \small [README] plan:
-  \[
-    s(v,u) = \frac{z_v^\top z_u}{\lVert z_v\rVert_2\,\lVert z_u\rVert_2},
-    \qquad
-    p(u \mid v) = (1-\epsilon)\,\frac{\exp\!\big(s(v,u)/\tau\big)}{\sum_{w \in \mathcal{N}(v)} \exp\!\big(s(v,w)/\tau\big)} + \frac{\epsilon}{\lvert \mathcal{N}(v)\rvert}
-  \]
-  {\footnotesize [code] What we ran: $s(v,u) = \exp\!\big(-\lVert z_v - z_u\rVert_2^2 / 2\sigma^2\big)$ (RBF, \emph{not} cosine), $\sigma$ = mean $\lVert z_v - z_u\rVert_2$ over the current edges (injected ones included); same $p(u \mid v)$ with $\tau = 0.5$, $\epsilon = 0.1$.\par}
-  \todo{Explain in our words: what $\tau$ does (small vs large), and why $\epsilon > 0$ matters (our ``Ablations'' slide already explains both; reuse it). Connect to class: softmax = Gibbs distribution, $\epsilon$-term = two-component mixture.}
-  \todo{What happens at the extremes: $\epsilon = 1$? $\tau \to \infty$? $\tau \to 0$?}
-\end{frame}
+%\begin{frame}{Steps 2--3: Probabilistic Neighbor Weights}
+%  \small [README] plan:
+%  \[
+%    s(v,u) = \frac{z_v^\top z_u}{\lVert z_v\rVert_2\,\lVert z_u\rVert_2},
+%    \qquad
+%    p(u \mid v) = (1-\epsilon)\,\frac{\exp\!\big(s(v,u)/\tau\big)}{\sum_{w \in \mathcal{N}(v)} \exp\!\big(s(v,w)/\tau\big)} + \frac{\epsilon}{\lvert \mathcal{N}(v)\rvert}
+%  \]
+%  {\footnotesize [code] What we ran: $s(v,u) = \exp\!\big(-\lVert z_v - z_u\rVert_2^2 / 2\sigma^2\big)$ (RBF, \emph{not} cosine), $\sigma$ = mean $\lVert z_v - z_u\rVert_2$ over the current edges (injected ones included); same $p(u \mid v)$ with $\tau = 0.5$, $\epsilon = 0.1$.\par}
+%  \todo{Explain in our words: what $\tau$ does (small vs large), and why $\epsilon > 0$ matters (our ``Ablations'' slide already explains both; reuse it). Connect to class: softmax = Gibbs distribution, $\epsilon$-term = two-component mixture.}
+%  \todo{What happens at the extremes: $\epsilon = 1$? $\tau \to \infty$? $\tau \to 0$?}
+%\end{frame}
 
 % 9 ---------------------------------------------------------------------------
 \begin{frame}{Step 4: Weighted GCN}
-  \todo{Our layer update with $p(u \mid v)$ replacing the uniform/degree weights; how the self-loop is handled separately [README step 4].}
-  \todo{The README's ``without importance correction'' ablation was never defined or run (issue \#6). Decide: define it (what exactly does it remove?) or drop it from the slides and README.}
+
+  \begin{itemize}
+    \item \textbf{Edge-weighted message passing:}
+    Each neighbor message is multiplied by a learned weight
+    $p(u \mid v) \in [0,1]$, representing the importance of
+    the edge $(u,v)$.
+
+    \item \textbf{Noise suppression:}
+    Edges considered noisy receive weights close to $0$,
+    reducing their influence on the node representation.
+    Informative edges receive larger weights.
+
+    \item \textbf{Layer update:}
+    \[
+      h_v^{(l+1)} =
+      W_{\text{self}}h_v^{(l)}
+      +
+      \sum_{u \in \mathcal{N}(v)}
+      \frac{ p(u \mid v)}{\sqrt{|\mathcal{N}(v)| |\mathcal{N}(u)|}} W_{\text{neigh}}h_u^{(l)}
+    \]
+    The self-loop is handled separately, so the node's own
+    representation is not suppressed by edge weights.
+
+  \end{itemize}
+
 \end{frame}
 
 % 10 --------------------------------------------------------------------------
 \section{Experiments}
 \begin{frame}{Experimental Setup}
-  \small [README]
-  \begin{itemize}\scriptsize
-    \item Cora: 2,708 papers, 1,433 binary features, 7 classes; public split 140 / 500 / 1,000
-    \item Injected random non-edges at 0\%, 10\%, 20\%, 40\% of the original edge count (no duplicates, no self-loops)
-    \item Models: standard GCN; AE-guided weighted GCN; ablation without importance correction
-  \end{itemize}
-  \small [code] What we actually ran:
-  \begin{itemize}\scriptsize
-    \item Stratified 60/20/20 split (seed 42), \emph{not} the public split above; 5,278 undirected edges as base (README: 5,429)
-    \item Injection rates 0--100\% in steps of 10\% (\emph{not} only the README's 0/10/20/40\%)
-    \item VAE (1433$\to$256$\to$64, MSE + KL), trained on training-node features; frozen mean $\mu$ used as $z_v$
-    \item Similarity $\exp(-d^2/2\sigma^2)$ on Euclidean distance (not cosine); $\tau = 0.5$, $\epsilon = 0.1$ fixed, \emph{not} tuned on validation (README plan)
+  \begin{itemize}
+    \item Stratified 60/20/20 split 5,278 undirected edges as base
+    \item Injection rates 0--100\% in steps of 10\%
+    \item VAE (1433$\to$256$\to$64, MSE + KL), trained on training-node features
+    \item Similarity $\exp(-d^2/2\sigma^2)$ on Euclidean distance $\tau = 0.5$, $\epsilon = 0.1$ fixed
     \item 2-layer GCNs, hidden 64, Adam (lr 0.01, wd $5\times10^{-4}$), early stop on val.\ accuracy; 5 seeds
     \item Same settings also run on WikiCS (11,701 nodes, 300 continuous features, 10 classes, 215,603 undirected edges) and PubMed (19,717 nodes, 500 TF-IDF features, 3 classes, 44,324 undirected edges); $\epsilon = 1$ control run on all three
   \end{itemize}
-  \todo{Why these choices, and why they differ from the README?}
+  %\todo{Why these choices, and why they differ from the README? Ablation not run yet.}
 \end{frame}
 
 % 10b -------------------------------------------------------------------------
@@ -338,29 +354,29 @@ $};
     \toprule
     & Proposal [README] & Implementation [code]/[run] \\
     \midrule
-    Embedding model & Autoencoder & VAE 1433$\to$256$\to$64, MSE + KL; frozen mean $\mu_v$ \\
+    Embedding model & Autoencoder & VAE 1433$\to$256$\to$64, MSE + KL \\ %frozen mean $\mu_v$ \\
     Similarity $s(v,u)$ & Cosine & RBF $\exp(-d^2/2\sigma^2)$, $\sigma$ = mean edge distance \\
     $\tau$, $\epsilon$ & Tuned on validation & Fixed: $\tau = 0.5$, $\epsilon = 0.1$ \\
-    Weighted layer & Self-loop handled separately & Separate self / neighbor linear maps, no bias \\
-    Split & Public 140 / 500 / 1,000 & Stratified 60 / 20 / 20 (seed 42) \\
+    %Weighted layer & Self-loop handled separately & Separate self / neighbor linear maps, no bias \\
+    Split & Public 140 / 500 / 1,000 & Stratified 60 / 20 / 20\\
     Injection rates & 0, 10, 20, 40\% & 0--100\% in steps of 10\% \\
     Datasets & Cora (+ CiteSeer if time) & Cora, WikiCS, PubMed \\
-    Cora edges & 5,429 & 5,278 undirected \\
+    %Cora edges & 5,429 & 5,278 undirected \\
     Ablation & Without importance correction & Not defined / not run; $\epsilon = 1$ control added instead \\
     Metrics & Accuracy, drop, training time & Accuracy, drop; training time not measured \\
     \bottomrule
   \end{tabular}}
   \end{center}\vspace{-2pt}
   {\scriptsize [code] Changed on main after the reported runs (commit 1a586b1): one sampled $z_v$ instead of $\mu_v$; the $\epsilon$-term is now $1/\sqrt{d_u d_v}$ normalized per node, so $\epsilon = 1$ is no longer the uniform control.\par}
-  \todo{For the key rows: \emph{why} we changed it, and which change matters most for reading the results.}
+  %\todo{For the key rows: \emph{why} we changed it, and which change matters most for reading the results.}
 \end{frame}
 
 % 11 --------------------------------------------------------------------------
 \section{Results}
 \begin{frame}{Results: Accuracy Under Injected Edges}
   \centering\includegraphics[width=0.86\linewidth]{accuracy_vs_rate.pdf}\\[-2pt]
-  {\scriptsize [run] Mean $\pm$ std over 5 seeds; 60/20/20 split. Control: same weighted layer with $\epsilon = 1$ (uniform $1/\lvert\mathcal{N}(v)\rvert$, no VAE weighting).}
-  \todo{One takeaway sentence in our words.}
+  {\scriptsize [run] Mean $\pm$ std over 5 seeds; 60/20/20 split. Control: same weighted layer with $\epsilon = 1$ (uniform $1/\sqrt{\lvert\mathcal{N}(v)\rvert\lvert\mathcal{N}(u)\rvert}$, no VAE weighting).}
+  %\todo{One takeaway sentence in our words.}
 \end{frame}
 
 % 12 --------------------------------------------------------------------------
@@ -382,14 +398,14 @@ $};
   \end{tabular}}
   \end{center}
   {\scriptsize [run] Test accuracy (\%), mean $\pm$ std over 5 seeds, 60/20/20 split. Same seed $\Rightarrow$ same injected edges for every model.}
-  \todo{What do we conclude from these rows? Training/inference time not measured.}
+  %\todo{What do we conclude from these rows? Training/inference time not measured.}
 \end{frame}
 
 % 12b -------------------------------------------------------------------------
 \begin{frame}{Results: Other Datasets}
   \centering\includegraphics[width=\linewidth]{accuracy_by_dataset.pdf}\\[-2pt]
-  {\scriptsize [run] Mean $\pm$ std over 5 seeds, 60/20/20 stratified split, same settings on all datasets. Note the different y-axis ranges. Control: same weighted layer with $\epsilon = 1$ (uniform $1/\lvert\mathcal{N}(v)\rvert$, no VAE weighting).}
-  \todo{One takeaway sentence in our words.}
+  {\scriptsize [run] Mean $\pm$ std over 5 seeds, 60/20/20 stratified split, same settings on all datasets. Note the different y-axis ranges. Control: same weighted layer with $\epsilon = 1$ (uniform $1/\lvert\mathcal{N}(v)\rvert$, no VAE weighting).}\\[2pt]
+  {\small\textbf{Takeaway:} The advantage comes from the layer rather than the VAE weighting. It has to do with how the GCN learns: an inserted edge changes the weights of the other neighbors, which makes a fake edge harder to detect.\par}
 \end{frame}
 
 % 12c -------------------------------------------------------------------------
@@ -734,29 +750,29 @@ $};
 \end{frame}
 
 % 13h -------------------------------------------------------------------------
-\begin{frame}{First VGAE Results (Cora): Edge Ranking and Weights}
+\begin{frame}{First VGAE Results: Edge Ranking and Weights}
   \begin{center}
   \small
-  \begin{tabular}{lccccc}
+  \resizebox{\linewidth}{!}{\begin{tabular}{llccccc}
     \toprule
-    Injection & Per-node AUC & Held-out AUC & $N_{\text{eff}}/\deg$ & Weight on injected & Injected share \\
+    & Injection & Per-node AUC & Held-out AUC & $N_{\text{eff}}/\deg$ & Weight on inj. & Inj.\ share \\
     \midrule
-    10\% & 0.83 & 0.87 & 0.99 & 0.10 & 0.11 \\
-    40\% & \textbf{0.81} & 0.77 & 0.99 & 0.29 & 0.32 \\
-    100\% & 0.77 & 0.66 & 0.97 & 0.49 & 0.53 \\
+    Cora   & 10 / 40 / 100\% & 0.83 / \textbf{0.81} / 0.77 & 0.87 / 0.77 / 0.66 & 0.99 / 0.99 / 0.97 & 0.10 / 0.29 / 0.49 & 0.11 / 0.32 / 0.53 \\
+    WikiCS & 10 / 40 / 100\% & 0.88 / \textbf{0.85} / 0.80 & 0.91 / 0.81 / 0.71 & 0.97 / 0.96 / 0.97 & 0.24 / 0.47 / 0.62 & 0.28 / 0.51 / 0.67 \\
+    PubMed & 10 / 40 / 100\% & 0.90 / \textbf{0.85} / 0.80 & 0.90 / 0.78 / 0.68 & 0.98 / 0.97 / 0.97 & 0.16 / 0.37 / 0.57 & 0.19 / 0.42 / 0.61 \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
 
   \vspace{4pt}
-  \begin{tabular}{lccc}
+  \resizebox{0.85\linewidth}{!}{\begin{tabular}{lcccc}
     \toprule
-    Per-node AUC at 40\% (Cora) & VAE ($\beta{=}1$) & Best structural & Raw-feature cosine \\
+    Per-node AUC at 40\% & VGAE & VAE ($\beta{=}1$) & Best structural & Raw-feature cosine \\
     \midrule
-    & 0.59 & 0.71 & 0.82 \\
+    Cora / WikiCS / PubMed & 0.81 / 0.85 / 0.85 & 0.59 / 0.78 / 0.66 & 0.71 / 0.91 / 0.84 & 0.82 / 0.89 / 0.89 \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
   \end{center}
-  {\scriptsize [run] Our VGAE (GCN encoder, inner-product decoder, 10\% of edge pairs held out), seeds 1--3, scored with $\sigma(\mu_u^\top\mu_v)$ on the observed edges (about 90\% of them were training positives, injected ones included). Weights: softmax with $\tau = 0.5$, $\epsilon = 0.1$, not tuned. Held-out AUC: held-out observed edges vs random non-edges. KL and active units pending (\texttt{encode\_nodes}). WikiCS and PubMed running; no GCN accuracy yet.\par}
+  {\scriptsize [run] Our VGAE (GCN encoder, inner-product decoder, 10\% of edge pairs held out), seeds 1--3, scored with $\sigma(\mu_u^\top\mu_v)$ on the observed edges (about 90\% were training positives, injected ones included). Weights: softmax with $\tau = 0.5$, $\epsilon = 0.1$, not tuned. Held-out AUC: held-out observed edges vs random non-edges. KL and active units pending (\texttt{encode\_nodes}). No GCN accuracy yet.\par}
   \todo{The VGAE ranks edges much better than the VAE, but the weights stay near uniform at $\tau = 0.5$. What would we change, and what must stay out-of-sample?}
 \end{frame}
 
@@ -800,7 +816,13 @@ $};
 
 % 17 --------------------------------------------------------------------------
 \begin{frame}{Conclusion}
-  \todo{2--3 takeaways that answer the research question on slide 3.}
+  \begin{itemize}
+    \item VAE-guided probabilistic neighbor weighting can slightly improve node classification accuracy under heavy artificial edge injection.
+
+    \item Weighting messages according to latent similarity helps reduce the influence of potentially noisy or fake neighbors.
+
+    \item The results suggest that probabilistic message weighting is a promising approach to improving GCN robustness, although the accuracy gains are modest.
+  \end{itemize}
   \vfill\centering\Large Questions?
 \end{frame}
 

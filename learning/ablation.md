@@ -131,6 +131,23 @@ Luis asked where the advantage comes from, for the VAE and for the VGAE. Claude 
   - *Test:* the layer ablation: the same weights in `GCNConv` (`edge_weight`), and our layer without $W_{\text{self}}$. Ours to write.
 - **Part 2 (VAE weighting) adds a little, only on WikiCS**, the one dataset where the embedding separates edges (AUC 0.78–0.87), the weights become non-uniform ($N_{\text{eff}}/\deg$ 0.55–0.73 at the best τ) and injected edges get less than their share (36–42% vs 51%). Forcing sharper weights where separation is weak hurts.
 
+### The real gap, and why it grows with injection (2026-12-09)
+
+Luis asked what the real gap is and why 100% injection gives a bigger advantage. The real gap is **uniform control − standard GCN**: both tuned on their own, no edge scores. From the clean comparison (slide 12h, the standard GCN row with its sign flipped):
+
+| Uniform − standard (pp) | Cora | WikiCS | PubMed | arxiv |
+|---|---|---|---|---|
+| 40% injection | +1.5 | +7.3 | +4.8 | +1.7 |
+| 100% injection | +3.7 | +12.0 | +6.8 | +5.5 |
+
+The VAE adds at most +1.3 on top of this (and is negative on Cora). So the gap is the layer, and it grows with injection on every dataset.
+
+**Why it grows** (hypothesis, not tested; the two points below are explained in the next section):
+1. **Self-feature dilution.** Toy node with 4 real neighbors: in a standard GCN its own share is $1/(\deg+1) = 1/5 = 20\%$ when clean, $1/9 \approx 11\%$ at 100% injection (deg 8). Our layer keeps $W_{\text{self}}h_v$ separate, so the node's own share is not diluted. More injection means more dilution, so the gap widens.
+2. **Random neighbors average out** toward the global mean, a near-constant vector for every node, so they shift all nodes alike instead of pulling toward one wrong class.
+
+**Slide 12b link:** our sentence there ("an inserted edge changes the weights of the other neighbors") is close to point 1, but what differs between the two models is what happens to the node's *own* features. Rewording is ours.
+
 ### How does the layer handle fake edges at 100%? (2026-12-09)
 
 Luis asked how the layer finds the fake edges at 100% injection. **It doesn't.** The uniform control (ε = 1) weights every neighbor equally, real or fake, and is as robust as the VAE-weighted version (untuned, 100%: about +3.8 / +17.7 / +9.5 pp over standard GCN on Cora / WikiCS / PubMed for both). The robustness comes from how the layer aggregates, not from detecting fake edges.
@@ -139,7 +156,7 @@ Luis asked how the layer finds the fake edges at 100% injection. **It doesn't.**
 
 1. **Random neighbors average out to almost the same vector for every node.** With a fraction $q$ of $v$'s neighbors injected,
    $$\text{neighbor mean}(v) \approx (1-q)\,m_{\text{real}}(v) + q\,m_{\text{fake}}(v).$$
-   The fake neighbors are random nodes from random classes, so $m_{\text{fake}}(v)$ is close to the global feature mean, nearly the same for every node, and closer the more fake neighbors there are. So the fakes mostly add a near-constant shift plus noise, not a pull toward one wrong class. The class signal survives in $m_{\text{real}}(v)$, scaled by $(1-q)$; $W_{\text{nbr}}$ can rescale it and the bias can absorb the shift.
+   The fake neighbors are random nodes from random classes, so $m_{\text{fake}}(v)$ is close to the global feature mean, nearly the same for every node, and closer the more fake neighbors there are. So the fakes mostly add a near-constant shift plus noise, not a pull toward one wrong class. The class signal survives in $m_{\text{real}}(v)$, scaled by $(1-q)$; $W_{\text{nbr}}$ can rescale it. (Correction: an earlier version said "the bias can absorb the shift", but `WeightedGCNLayer` has no bias. The shift is roughly the same vector added to every node, so it does not favor any class.)
 2. **Own features have their own path.** $W_{\text{self}}h_v + W_{\text{nbr}}\cdot\text{(neighbor mean)}$ never mixes $v$'s own features with its neighbors'. In a standard GCN, $v$'s own features are one term weighted about $1/(\deg+1)$; at 100% degrees roughly double, halving that share, and with symmetric normalization a fake neighbor counts as much as a real one.
 
 **Fit with the data:** the tuned gap is largest on WikiCS (+7.7 pp at 40%, highest degree), then PubMed (+5.2), and ≈ 0 on Cora. Consistent with the explanation, not proof of it.

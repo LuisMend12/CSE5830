@@ -8,6 +8,9 @@ What has been done on the project, newest first. Each entry records what was don
 
 ## 2026-12-09
 
+- ✅ **The real gap: uniform control − standard GCN** ([ablation.md](ablation.md)): clean comparison, +1.5 / +7.3 / +4.8 / +1.7 pp at 40% and +3.7 / +12.0 / +6.8 / +5.5 at 100% (Cora / WikiCS / PubMed / arxiv); it grows with injection. Hypothesis: self-feature dilution in the standard GCN ($1/(\deg+1)$). Corrected an earlier wrong claim (the layer has no bias).
+- ✅ **Slides merged** with our edited copy (Background, Probabilistic Model, Step 1, Step 4, setup, Conclusion); 12b takeaway typeset from our notes. ⏳ Formula, Step 4 and Conclusion wording still to check against the code and data.
+
 - ✅ **How the layer handles fake edges at 100%** ([ablation.md](ablation.md)): it doesn't detect them; the uniform control is as robust as VAE weighting. Hypothesis: random neighbors average to a near-constant vector, and the separate self path keeps $v$'s own features. Three checks that would separate the mechanisms.
 
 - ✅ **τ / ε ablation finished** (WikiCS, PubMed added; figure and slide "Ablation Results"; issue #3). Details in [ablation.md](ablation.md).
