@@ -11,7 +11,7 @@ Each topic gets its own file. A file covers:
 ## Topics
 
 - [project-overview.md](project-overview.md): start here: the whole project on one page (pipeline, proposal vs implementation, results, what's known vs suspected, open decisions)
-- [analysis-so-far.md](analysis-so-far.md): the current approach, what the evidence says (observed vs hypothesis), how the bottlenecks connect, ways to improve ranked by evidence, and open decisions (2026-12-09)
+- [analysis-so-far.md](analysis-so-far.md): the current approach, what the evidence says (observed vs hypothesis), how the bottlenecks connect, ways to improve ranked by evidence, and open decisions (2026-12-09); effective-neighbor weights and an outside plan checked against the code added later that day
 - [log.md](log.md): work log of what's been done, what was decided, and what's still open
 - [autoencoder-plan.md](autoencoder-plan.md): the autoencoder split into 4 parts and their hand-offs (issues #2–#5)
 - [variational-weights.md](variational-weights.md): proposed extension that treats edge trust as a latent variable with a VAE-style posterior (concepts + open design questions)

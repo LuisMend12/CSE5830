@@ -40,7 +40,23 @@ All six models use the same seeds, the same split (60/20/20, seed 42) and the sa
 
 Pending: the run is in progress on nitro. They will be added here.
 
+## ogbn-arxiv (running, 2026-12-09)
+
+Luis asked to add ogbn-arxiv and chose the **official OGB split** and **30 trials** per model.
+
+- **Data:** 169,343 nodes, 2,315,598 directed edge entries after making the citation graph undirected, 128 features (averaged word embeddings), 40 classes.
+- **Split:** OGB time split: train ≤ 2017 (90,941 nodes), validation 2018 (29,799), test 2019 (48,603). This differs from the random 60/20/20 split used on the other three datasets.
+- **Models, seeds, rates:** the same six models, selection seed 101 at 40%, evaluation seeds 1–5 × 7 rates.
+- **Trials:** 30 per model instead of 100, because of cost (about 20 s per trial).
+- **Injection:** the repo's `inject_edges` builds a dense N × N matrix (~29 GB here). The harness uses `arxiv_data.inject_sparse` instead. It samples from the **same distribution** (uniform over unordered non-edge, non-self pairs, without replacement, added in both directions), but with a different random stream. Checked at 100%: 2,315,598 injected entries, no duplicates.
+- **Adamic–Adar** is computed in edge chunks; the values are the same as the unchunked version.
+- Needs the `ogb` package (installed in the project venv on nitro).
+- These differences have to be stated wherever the arxiv numbers appear.
+
+Results will be added here.
+
 ## Decisions
 
 - ⏳ How to read the results for the report (ours).
 - ⏳ Whether the Adamic–Adar and cosine baselines go into the final comparison and slides (ours).
+- ✅ ogbn-arxiv: official split, 30 trials (Luis, 2026-12-09).

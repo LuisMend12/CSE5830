@@ -8,6 +8,14 @@ What has been done on the project, newest first. Each entry records what was don
 
 ## 2026-12-09
 
+- ✅ **Effective-neighbor diagnostic** (Claude ran it; measurement only). Details in [analysis-so-far.md](analysis-so-far.md) §6.
+  - $N_{\text{eff}}/\deg$ is 0.96–0.99 on Cora and PubMed in every setting: the weights are nearly uniform, and injected edges get about their share of the weight.
+  - WikiCS (σ² = 0.002, tuned τ) reaches 0.59: injected edges get 36% of the weight while making up 51% of the neighbors.
+- ✅ **Outside plan checked against the code** (§7 of the same note): the loss terms are already on the same per-node scale; some of its numbers were outdated.
+- 🔄 **ogbn-arxiv added to the clean comparison** (official split, 30 trials; Luis's choice). Running on nitro. Sparse injection with the same distribution; see [clean-comparison.md](clean-comparison.md).
+- 🔄 **Standard VGAE first** (Luis's choice). Ours to write; Claude builds the measurement harness and runs it. Plan in [vgae.md](vgae.md).
+- ✅ **Codex review of slides and issues applied:** structural "bar" corrected (best structural 0.71 / 0.91 / 0.84 vs best overall 0.82 / 0.91 / 0.89); PubMed reconstruction wording; the layer claim made a hypothesis; τ bound vs measured selectivity; formula scoped to before `1a586b1`; decisions and interpretations moved to TODO boxes.
+
 - ✅ **New note: [analysis-so-far.md](analysis-so-far.md)** (Luis asked to analyze what we have; Claude summarized it, labeling observed vs hypothesis).
   - **Approach and evidence:** the current approach and an evidence table with strength ratings.
   - **Bottleneck chain (hypothesis):** the VAE barely learns → weak separation → near-uniform weights → gain ≈ control. The VAE helps only where it separates (WikiCS).
@@ -48,7 +56,7 @@ What has been done on the project, newest first. Each entry records what was don
   | Common neighbors / Adamic–Adar | 0.71 | 0.91 | 0.57 |
   | Raw-feature cosine | 0.82 | 0.89 | 0.89 |
 
-  Structure is the best signal on WikiCS and weaker than features on Cora and PubMed. On PubMed, preferential attachment reaches 0.84, likely because of how edges are injected. The rate barely matters. A VGAE has to reach 0.82 / 0.91 / 0.89. Tables in vgae.md.
+  Structure is the best signal on WikiCS and weaker than features on Cora and PubMed. On PubMed, preferential attachment reaches 0.84, likely because of how edges are injected. The rate barely matters. Best structural score 0.71 / 0.91 / 0.84; best overall (incl. raw cosine) 0.82 / 0.91 / 0.89 *(corrected 2026-12-09; the earlier "bar for a structure-aware model" mixed the two)*. Tables in vgae.md.
   - ⏳ **Open:** VGAE design (features + structure?, training graph, memorization, edge score, replaces or complements the VAE). Ours to decide and write.
 
 - ✅ **Decoder-variance sweep** (Luis asked; Claude ran it on nitro with the existing code via the equivalence β = 2σ_x²).

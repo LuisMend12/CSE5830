@@ -73,13 +73,13 @@ At 10% and 100% injection the numbers are within about 0.01 of these. Random fak
 - **Cora:** features beat structure (0.82 vs 0.71). Cora is sparse (about 3.9 neighbors per node), so many real edges have no common neighbors and tie with injected ones.
 - **PubMed:** neighbor-overlap scores are weak (0.57). Preferential attachment reaches 0.84, but that probably reflects **how we inject edges** (uniformly random endpoints, which tend to have lower degree than real neighbors), not a robust signal. An attacker choosing endpoints differently would defeat it, so it needs that caveat if used.
 
-**The bar for a structure-aware model** (per-node AUC):
+**Best scores so far** (per-node AUC). *(Corrected 2026-12-09 after the Codex review: the earlier "bar for a structure-aware model" mixed feature and structural scores.)*
 
-| Dataset | Bar | Source |
-|---|---|---|
-| Cora | 0.82 | features |
-| WikiCS | 0.91 | Adamic–Adar |
-| PubMed | 0.89 | features |
+| Dataset | Best structural score | Best score overall | Source of the overall best |
+|---|---|---|---|
+| Cora | 0.71 (CN / AA) | 0.82 | raw-feature cosine |
+| WikiCS | 0.91 (CN / AA) | 0.91 | Adamic–Adar |
+| PubMed | 0.84 (pref. attachment, see caveat above) | 0.89 | raw-feature cosine |
 
 A structure-only model would start below the feature baseline on Cora and PubMed.
 
@@ -161,7 +161,7 @@ For each dataset × seed × injection rate:
 3. **Score each observed edge.**
    - ⏳ Score: decoder probability, posterior trust (strategy 3), or embedding similarity.
    - ⏳ Out-of-fold or not.
-4. **Diagnostics only.** Separation AUC vs. the structural bar (0.82 / 0.91 / 0.89), and VGAE reconstruction.
+4. **Diagnostics only.** Separation AUC vs. the best scores so far (structural 0.71 / 0.91 / 0.84; overall 0.82 / 0.91 / 0.89), and VGAE reconstruction.
 5. **Scores → weights.** ⏳ Softmax with τ, ε as now, or the posteriors directly. ⏳ Which layer.
 6. **Train the GCN.** Record validation and test accuracy.
 
@@ -183,9 +183,45 @@ For each dataset × seed × injection rate:
 
 ---
 
+## First step: a standard VGAE on the noisy graph (2026-12-09)
+
+Luis chose to start with a **standard VGAE** before any noise handling: first see what it learns under our corruption. A clean negative result is still evidence.
+
+**Model (ours to write):**
+- GCN encoder producing μ and log σ (PyG's `VGAE` expects `logstd`, not logvar).
+- $z_v \sim \mathcal N(\mu_v, \operatorname{diag}(\sigma_v^2))$.
+- Inner-product decoder $p(A_{uv}=1 \mid z_u, z_v) = \sigma(z_u^\top z_v)$.
+- Trained on the **observed (noisy) graph**, so injected edges are positives. A standard VGAE has no way to know which edges are fake.
+
+**Measurements** (the harness Claude can build; injected labels for evaluation only, never for training or selection):
+
+| Measurement | What it tells us |
+|---|---|
+| Reconstruction loss (held-out edges) | whether it learns the observed structure |
+| KL | whether the posterior differs from the prior |
+| Active latent dimensions | whether the latent space is used |
+| Per-node AUC, real vs injected | whether real edges score above injected ones |
+| Weight entropy and $N_{\text{eff}}$ | whether the weights are meaningfully non-uniform |
+| Accuracy and macro-F1 | whether the weights help classification |
+
+**Comparisons** (same layer, seeds, splits, injected edges): standard GCN; uniform; VAE-weighted; **VGAE-weighted**; Adamic–Adar. The key one is **VGAE vs uniform** with the same layer.
+
+**Possible outcomes:**
+- Better ranking and better accuracy: evidence for learned structural weighting.
+- Better ranking, same accuracy: edge discrimination doesn't turn into better message passing.
+- Better accuracy, same ranking: the weights help through some other effect.
+- Same as uniform: the layer explains most of the robustness.
+
+**Known caveat:** the GCN encoder passes messages over the injected edges, so they shape the embeddings before the decoder scores them. The MLP encoder and cross-fitting (strategies 2 and 5 above) are for later.
+
+**Split of work:** Luis and Laurin write the encoder, decoder, training loop and the score → p(u|v) mapping. Claude builds the measurement harness, adds VGAE to the clean comparison (all four datasets, including ogbn-arxiv) and runs it on nitro.
+
+---
+
 ## Decisions
 
 - ✅ Use graph structure, i.e. the VGAE direction (Luis, 2026-12-09).
+- ✅ Start with a standard VGAE on the noisy graph, no noise handling yet (Luis, 2026-12-09).
 - ⏳ Which noisy-graph strategy (1–5, or a combination) to implement first, and why it fits random injection. Some strategies complement each other: e.g. 3 gives the edge weight, while 1, 2 and 5 limit how much the fake edges shape the embeddings.
 - ⏳ Features + structure (a standard VGAE), or MLP encoder + structural loss? See the baseline table above.
 - ⏳ How do we avoid memorizing observed edges? (It trains on the noisy graph; see above.)
