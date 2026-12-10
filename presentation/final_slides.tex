@@ -435,7 +435,6 @@ $};
   \end{center}\vspace{-6pt}
   {\scriptsize [run] Test accuracy (\%), mean $\pm$ std, 5 seeds. Paired by seed (same injected edges); brackets: seeds where $\epsilon{=}0.1$ wins.
   Standard GCN, same code and seeds, differed between runs by: Cora 0, WikiCS $\le$0.5, PubMed $\le$0.25 pp per seed.\par}
-  \todo{What do we conclude from the control rows?}
 \end{frame}
 
 % 12d -------------------------------------------------------------------------
@@ -475,7 +474,6 @@ $};
   \end{tabular}}\\[3pt]
   \raggedright Code before commit 1a586b1 ($\mu$, RBF, uniform $\epsilon$-term). Std over seeds $\le$ 2.4 pp (largest: standard GCN on Cora at 100\%).
   \end{columns}
-  \todo{One takeaway sentence: what does tuning change compared with the untuned results?}
 \end{frame}
 
 % 12e -------------------------------------------------------------------------
@@ -495,7 +493,6 @@ $};
   \end{center}
   {\scriptsize [run] Same seed $\Rightarrow$ same injected edges and split. Run-to-run noise of the standard GCN (identical code): up to 0.5 pp on WikiCS, 0.25 pp on PubMed, 0 on Cora. Caveats: the control reuses the weighted model's tuned settings instead of being tuned on its own; seed 1 was used for tuning and is also an evaluation seed.\\
   Per-node separation AUC of the score used here (RBF on $\mu$, $\beta{=}1$; Separation Results slide): WikiCS 0.78, PubMed 0.66, Cora 0.59.\par}
-  \todo{Is the WikiCS gain over the control the VAE weighting working? Why there and not on Cora / PubMed?}
 \end{frame}
 
 % 12f -------------------------------------------------------------------------
@@ -546,7 +543,6 @@ $};
   \end{tabular}}
   \end{center}
   {\scriptsize [run] Test accuracy, paired by seed (same split and injected edges); brackets: seeds of 5 where the model beats the uniform control. Uniform control = our layer with $\epsilon = 1$, tuned on its own.\par}
-  \todo{What does each row say about the layer, the VAE weighting, and the VAE vs the simple baselines?}
 \end{frame}
 
 % 13 --------------------------------------------------------------------------
@@ -557,7 +553,6 @@ $};
   \end{columns}
   {\scriptsize [run] 40\% injection, seed 1. Left: RBF similarity $\exp(-d^2/2\sigma^2)$ (not cosine); right: final weight $p(u \mid v)$. Blue = real, red = injected.\\
   Raw $p(u \mid v) \approx 1/\deg(v)$, so the right histogram mixes in degree. Degree-normalized ($p \cdot \deg$, seeds 1--3), real / injected: Cora 1.02 / 0.96, WikiCS 1.04 / 0.90, PubMed 1.02 / 0.95 (uniform = 1).}
-  \todo{What does the figure show? Does the similarity actually separate clean from injected edges (issue \#5)?}
 \end{frame}
 
 % 13b -------------------------------------------------------------------------
@@ -573,7 +568,6 @@ $};
     \item Paired GCN runs: $\Delta = A_{\text{VAE-weighted}} - A_{\text{uniform}}$, same seed, split and graph
   \end{enumerate}
   {\scriptsize [run] Steps 1, 3 (fixed $\beta$), 4, 5, 6 done; results on the next slide. Steps 2, 3 (annealing) and 7 not run yet.\par}
-  \todo{Our decision, in our words: does the method stay VAE-guided, with cosine on raw $x$ as the benchmark?}
 \end{frame}
 
 % 13c -------------------------------------------------------------------------
@@ -622,7 +616,6 @@ $};
   \end{columns}
   \vspace{4pt}
   {\scriptsize [run] 40\% injection, seeds 1--3 (spread $\approx \pm 0.01$), code before commit 1a586b1 ($\mu$, uniform $\epsilon$-term). GCN accuracy not tested here.\par}
-  \todo{What do these tables say about our VAE, and what do we change first?}
 \end{frame}
 
 % 13d -------------------------------------------------------------------------
@@ -663,7 +656,6 @@ $};
   \end{columns}
   \vspace{3pt}
   {\scriptsize [run] Means over 5 seeds $\times$ 7 rates; hyperopt-tuned weighted settings ($\tau$, $\epsilon$ tuned at $\sigma_x^2 = 0.5$); 200 full-batch VAE steps; code before 1a586b1.\par}
-  \todo{What does a VAE that actually learns (WikiCS) buy us, and what blocks Cora and PubMed?}
 \end{frame}
 
 % 13e -------------------------------------------------------------------------
@@ -686,7 +678,6 @@ $};
   \end{tabular}}
   \end{center}
   {\scriptsize [run] Per-node ROC-AUC, real vs injected (0.5 = chance), 40\% injection, seeds 1--3; 10\% and 100\% within $\approx$0.01. Best structural score: 0.71 / 0.91 / 0.84; best score overall (incl.\ raw-$x$ cosine): 0.82 / 0.91 / 0.89.\par}
-  \todo{Why does structure work on WikiCS but not on Cora / PubMed? Is PubMed pref.\ attachment a real signal or a side effect of uniform random injection (our hypothesis)?}
 \end{frame}
 
 % 13e2 ------------------------------------------------------------------------
@@ -694,7 +685,6 @@ $};
   \centering\includegraphics[width=0.88\linewidth]{neff_weights.pdf}\\[-2pt]
   \raggedright
   {\scriptsize [run] 40\% injection, seeds 1--3 (spread $\approx\pm0.01$), code before 1a586b1. Left: effective neighbors $N_{\text{eff}}(v) = 1/\sum_u p(u\mid v)^2$ over $\deg(v)$, mean over nodes with $\deg \ge 2$. Right: weight on injected edges over their share of the neighbors. Both are 1 for uniform weights. Tuned $\tau/\epsilon$: Cora 0.36/0.31, WikiCS 0.11/0.43, PubMed 0.077/0.89.\par}
-  \todo{Weights move away from uniform only on WikiCS, the one dataset with a consistent gain. What do we make of that?}
 \end{frame}
 
 % 13f -------------------------------------------------------------------------
@@ -720,7 +710,6 @@ $};
     \item Key tests: VGAE vs uniform control; VGAE vs Adamic--Adar
   \end{itemize}
   \end{columns}
-  \todo{Which option(s) do we use, and why do they fit random injection?}
 \end{frame}
 
 % 13g -------------------------------------------------------------------------
@@ -746,7 +735,6 @@ $};
   \end{itemize}
   \scriptsize\textbf{Caveat:} the GCN encoder passes messages over injected edges before the decoder scores them (MLP encoder / cross-fitting later).
   \end{columns}
-  \todo{Our hypothesis and what each outcome would mean for the report.}
 \end{frame}
 
 % 13h -------------------------------------------------------------------------
@@ -773,7 +761,6 @@ $};
   \end{tabular}}
   \end{center}
   {\scriptsize [run] Our VGAE (GCN encoder, inner-product decoder, 10\% of edge pairs held out), seeds 1--3, scored with $\sigma(\mu_u^\top\mu_v)$ on the observed edges (about 90\% were training positives, injected ones included). Weights: softmax with $\tau = 0.5$, $\epsilon = 0.1$, not tuned. Held-out AUC: held-out observed edges vs random non-edges. KL and active units pending (\texttt{encode\_nodes}). No GCN accuracy yet.\par}
-  \todo{The VGAE ranks edges much better than the VAE, but the weights stay near uniform at $\tau = 0.5$. What would we change, and what must stay out-of-sample?}
 \end{frame}
 
 % 14 --------------------------------------------------------------------------
@@ -798,21 +785,12 @@ $};
   \centering\includegraphics[width=0.7\linewidth]{ablation_tau_eps.pdf}\\[-2pt]
   \raggedright
   {\scriptsize [run] Test accuracy, mean $\pm$ std over seeds 1--5; other settings at hyperopt-tuned values (dotted); code before 1a586b1. Dashed: tuned standard GCN. Seed 1 was the tuning graph.\par}
-  \todo{What did changing $\tau$ / $\epsilon$ do, and does it match the intuition on the previous slide?}
 \end{frame}
 
 
-% 15 --------------------------------------------------------------------------
-\begin{frame}{Status (Use if Experiments Are Incomplete)}
-  \todo{What is implemented and verified, what is preliminary, what remains before the Dec 16 report. Delete this slide if everything is done.}
-\end{frame}
 
 % 16 --------------------------------------------------------------------------
 \section{Conclusion}
-\begin{frame}{Limitations and Future Work}
-  \todo{Limitations (our assessment): random injection vs adversarial edges, VAE trained on features only, \dots}
-  \todo{Future work (our choice): e.g.\ structure-aware scores (VGAE), CiteSeer.}
-\end{frame}
 
 % 17 --------------------------------------------------------------------------
 \begin{frame}{Conclusion}
@@ -841,7 +819,6 @@ $};
     \item J.~Bergstra, R.~Bardenet, Y.~Bengio, and B.~K\'egl. Algorithms for hyper-parameter optimization. \emph{NeurIPS}, 2011.
     \item J.~Bergstra, D.~Yamins, and D.~Cox. Making a science of model search: Hyperparameter optimization in hundreds of dimensions for vision architectures. \emph{ICML}, 2013.
   \end{itemize}
-  \todo{Keep only the papers we actually cite or use; check each entry before the report.}
 \end{frame}
 
 \begin{frame}{References (2/2): Datasets and Software}
@@ -858,12 +835,6 @@ $};
 
 % Backup ----------------------------------------------------------------------
 \appendix
-\begin{frame}{Backup: Notation}
-  \todo{Optional: key symbols for Q\&A (see learning/notation.md).}
-\end{frame}
 
-\begin{frame}{Backup: AI Use}
-  \todo{Our 2--3 sentence AI-use acknowledgment, per the syllabus: which tool, what prompts, how the material was used. Written by us; must be accurate.}
-\end{frame}
 
 \end{document}
