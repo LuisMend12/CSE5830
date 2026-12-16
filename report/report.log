@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.11.23)  15 DEC 2026 21:17
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.11.23)  15 DEC 2026 21:25
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -496,12 +496,12 @@ File: ../presentation/figures/ablation_tau_eps.pdf Graphic file (type pdf)
 Package pdftex.def Info: ../presentation/figures/ablation_tau_eps.pdf  used on 
 input line 130.
 (pdftex.def)             Requested size: 252.0pt x 128.79965pt.
-(report.bbl [1{C:/Users/Luis Mendez/AppData/Local/MiKTeX/fonts/map/pdftex/pdfte
-x.map}{C:/Program Files/MiKTeX/fonts/enc/dvips/base/8r.enc}
+[1{C:/Users/Luis Mendez/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map}{C:/Pr
+ogram Files/MiKTeX/fonts/enc/dvips/base/8r.enc}
 
 
 ] [2 <../presentation/figures/clean_comparison.pdf> <../presentation/figures/ne
-ff_weights.pdf> <../presentation/figures/ablation_tau_eps.pdf>])
+ff_weights.pdf> <../presentation/figures/ablation_tau_eps.pdf>]
 
 ** Conference Paper **
 Before submitting the final camera ready copy, remember to:
@@ -524,13 +524,13 @@ Package rerunfilecheck Info: File `report.out' has not changed.
 (rerunfilecheck)             Checksum: 8EAFC44247BFA0F00D0A0D9A44DBEC5D;2229.
  ) 
 Here is how much of TeX's memory you used:
- 11223 strings out of 467871
- 172992 string characters out of 5428422
+ 11211 strings out of 467871
+ 172759 string characters out of 5428422
  626306 words of memory out of 5000000
- 39921 multiletter control sequences out of 15000+600000
+ 39912 multiletter control sequences out of 15000+600000
  670033 words of font info for 121 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 75i,10n,79p,439b,592s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 75i,10n,79p,439b,584s stack positions out of 10000i,1000n,20000p,200000b,200000s
 <C:/Program Files/MiKTeX/fonts/type1/public/amsfonts/cm/cmex10.pfb><C:/Progra
 m Files/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi10.pfb><C:/Program Files/MiKT
 eX/fonts/type1/public/amsfonts/cm/cmmi6.pfb><C:/Program Files/MiKTeX/fonts/type
