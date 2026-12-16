@@ -1,0 +1,151 @@
+% Final report: CSE 5830, due Dec 16 2026. IEEE conference format, ~5 pages.
+% STRUCTURE-ONLY SKELETON. Per the syllabus, all prose is written by us.
+% Replace every \todo{...}. Tables and figures are [run] results from our
+% experiments (same numbers as the slides); equations marked [code] are read
+% from the implementation that produced the reported numbers (before 1a586b1).
+% Page budget follows the grading weights: Intro+Related 10%, Method 30%,
+% Experiments/figures 30%, Analysis 20%, Writing 10%.
+% Build: pdflatex report && bibtex report && pdflatex report && pdflatex report
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor}
+\usepackage{cite}
+\usepackage{hyperref}
+\graphicspath{{../presentation/figures/}}
+\newcommand{\todo}[1]{\par\noindent\colorbox{orange!15}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\textbf{TODO:} #1}}\par}
+
+\begin{document}
+
+\title{Probabilistic Neighbor Weighting for Robust\\Graph Convolutional Networks}
+\author{\IEEEauthorblockN{Luis Mendez and Laurin Daniel Sauter}
+\IEEEauthorblockA{CSE 5830 Probabilistic Graphical Models, University of Connecticut}}
+\maketitle
+
+\begin{abstract}
+\todo{4--6 sentences: problem, method, datasets, main finding (write last).}
+\end{abstract}
+
+% ---------------------------------------------------------------------------
+\section{Introduction}  % ~0.5 page (10% together with Related Work)
+\todo{Problem definition: GCNs trust every edge; fake/noisy edges. Motivation and where noisy edges come from (reuse slide 2).}
+\todo{Research question (slide 3) and our contributions as a short list. Which contributions does the evidence support?}
+
+% ---------------------------------------------------------------------------
+\section{Background and Related Work}  % ~0.5 page
+\todo{GCN layer update (Kipf \& Welling~\cite{kipf2017gcn}) with the self-loop and degree normalization; which term treats every edge as equally reliable.}
+\todo{VAE~\cite{kingma2014vae}, $\beta$-VAE~\cite{higgins2017beta}, VGAE~\cite{kipf2016vgae}, message passing~\cite{gilmer2017mpnn}, link-prediction scores~\cite{adamic2003friends,libennowell2007link}, DropEdge~\cite{rong2020dropedge}. One or two sentences each on how we differ.}
+
+% ---------------------------------------------------------------------------
+\section{Method}  % ~1.25 pages (30%: soundness and originality)
+\todo{Overview of the pipeline (VAE $\to$ scores $\to$ weights $\to$ weighted GCN). Intuition: why it might beat a standard GCN.}
+
+\subsection{Probabilistic model}
+\todo{Observed variables, latent variables, what $p(u \mid v)$ is a distribution over; inference (approximate / point estimate). Link to class: softmax as a Gibbs distribution, $\epsilon$-term as a two-component mixture.}
+
+\subsection{Feature VAE}
+\todo{Architecture and loss; why features only; why frozen; why $\mu_v$. Decoder variance $\sigma_x^2$ and its equivalence to $\beta = 2\sigma_x^2$.}
+
+\subsection{Neighbor weights}
+[code] As run:
+\begin{equation}
+s(v,u) = \exp\!\left(-\frac{\lVert \mu_v - \mu_u\rVert_2^2}{2\sigma^2}\right),
+\end{equation}
+with $\sigma$ the mean $\lVert\mu_v-\mu_u\rVert_2$ over the current edges, and
+\begin{equation}
+p(u \mid v) = (1-\epsilon)\frac{\exp(s(v,u)/\tau)}{\sum_{w\in\mathcal{N}(v)}\exp(s(v,w)/\tau)} + \frac{\epsilon}{|\mathcal{N}(v)|}.
+\end{equation}
+\todo{What $\tau$ and $\epsilon$ do; the extremes ($\epsilon = 1$ is the uniform control).}
+
+\subsection{Weighted GCN layer}
+[code] As run (two layers, no bias, no self-loop in $\mathcal{N}(v)$):
+\begin{equation}
+h_v^{(l+1)} = W_{\text{self}}\,h_v^{(l)} + W_{\text{nbr}}\sum_{u\in\mathcal{N}(v)} p(u \mid v)\, h_u^{(l)}.
+\end{equation}
+\todo{How this differs from the standard GCN update, and why that difference could matter under injection.}
+
+\subsection{Baselines and VGAE}
+\todo{Uniform control, Adamic--Adar and raw-feature cosine scores (same layer, different $s(v,u)$); the VGAE as a structure-aware score.}
+
+% ---------------------------------------------------------------------------
+\section{Experiments and Results}  % ~1.5 pages (30%: correctness, completeness, difficulty)
+\todo{Research questions the experiments answer (e.g.\ RQ1 robustness vs standard GCN, RQ2 does VAE weighting beat uniform, RQ3 do the scores separate injected edges, RQ4 sensitivity to $\tau$/$\epsilon$).}
+
+\subsection{Setup}
+\todo{Datasets (Cora, WikiCS, PubMed, ogbn-arxiv~\cite{sen2008collective,namata2012query,yang2016revisiting,mernyei2020wikics,hu2020ogb}); splits; edge injection; tuning with hyperopt TPE~\cite{bergstra2011algorithms,bergstra2013making} on a separate selection seed; evaluation seeds; PyG~\cite{fey2019pyg}.}
+
+\begin{figure*}[t]
+  \centering\includegraphics[width=\linewidth]{clean_comparison.pdf}
+  \caption{\todo{Caption.} Test accuracy vs injection rate, mean over seeds 1--5, every model tuned on its own (selection seed 101).}
+  \label{fig:clean}
+\end{figure*}
+
+\begin{table*}[t]
+  \centering
+  \caption{Paired difference to the uniform control (pp), test accuracy; brackets: seeds of 5 where the model wins.}
+  \label{tab:paired}
+  \begin{tabular}{lcccccccc}
+    \toprule
+    & \multicolumn{2}{c}{Cora} & \multicolumn{2}{c}{WikiCS} & \multicolumn{2}{c}{PubMed} & \multicolumn{2}{c}{ogbn-arxiv} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+    Model $-$ uniform & 40\% & 100\% & 40\% & 100\% & 40\% & 100\% & 40\% & 100\% \\
+    \midrule
+    Standard GCN & $-1.5$ (0) & $-3.7$ (0) & $-7.3$ (0) & $-12.0$ (0) & $-4.8$ (0) & $-6.8$ (0) & $-1.7$ (0) & $-5.5$ (0) \\
+    VAE, $\sigma_x^2 = 0.5$ & $-0.4$ (0) & $-0.3$ (1) & $+1.3$ (5) & $+1.3$ (5) & $+0.7$ (5) & $+0.8$ (5) & $+0.7$ (3) & $+0.5$ (3) \\
+    VAE, $\sigma_x^2 = 0.002$ & $-0.5$ (2) & $-0.1$ (2) & $+1.2$ (5) & $+1.4$ (5) & $+0.1$ (4) & $+0.3$ (4) & $+0.2$ (4) & $+0.0$ (2) \\
+    Adamic--Adar & $-0.1$ (2) & $+0.6$ (3) & $+1.1$ (5) & $+1.1$ (5) & $+0.1$ (2) & $+0.1$ (3) & $+0.6$ (4) & $+1.4$ (5) \\
+    Raw-feature cosine & $+0.8$ (5) & $+2.2$ (5) & $+1.8$ (5) & $+2.0$ (5) & $+0.7$ (5) & $+0.8$ (5) & $+1.8$ (5) & $+1.6$ (5) \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection{Robustness}
+\todo{What Fig.~\ref{fig:clean} and Table~\ref{tab:paired} show for each RQ.}
+
+\subsection{Do the scores separate injected edges?}
+\begin{table}[t]
+  \centering
+  \caption{Per-node ROC-AUC, real vs injected edges, 40\% injection, seeds 1--3.}
+  \label{tab:auc}
+  \begin{tabular}{lccc}
+    \toprule
+    Score & Cora & WikiCS & PubMed \\
+    \midrule
+    VAE $\mu$, RBF, $\beta{=}1$ (used) & 0.59 & 0.78 & 0.66 \\
+    Best VAE score & 0.67 & 0.87 & 0.72 \\
+    Best structural score & 0.71 & 0.91 & 0.84 \\
+    Raw features, cosine & 0.82 & 0.89 & 0.89 \\
+    VGAE (ours, untuned) & 0.81 & 0.85 & 0.85 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\todo{Table~\ref{tab:auc}; the VAE reconstruction vs predicting the average; what limits the VAE.}
+
+\begin{figure}[t]
+  \centering\includegraphics[width=\linewidth]{neff_weights.pdf}
+  \caption{\todo{Caption.} Effective neighbors $N_{\text{eff}}/\deg$ and weight on injected edges over their share, 40\% injection; both are 1 for uniform weights.}
+  \label{fig:neff}
+\end{figure}
+
+\subsection{Sensitivity to $\tau$ and $\epsilon$}
+\begin{figure}[t]
+  \centering\includegraphics[width=\linewidth]{ablation_tau_eps.pdf}
+  \caption{\todo{Caption.} Test accuracy vs $\tau$ and $\epsilon$ at 40\% injection, seeds 1--5.}
+  \label{fig:ablation}
+\end{figure}
+\todo{What Fig.~\ref{fig:ablation} shows.}
+
+% ---------------------------------------------------------------------------
+\section{Analysis}  % ~0.75 page (20%: empirical and theoretical analysis)
+\todo{Where the advantage comes from: layer (uniform $-$ standard) vs weighting (VAE $-$ uniform). Our explanation for why the gap grows with injection, and which part is tested vs hypothesis.}
+\todo{Why VAE weighting helps only where the embedding separates edges and the weights become non-uniform (Fig.~\ref{fig:neff}).}
+
+% ---------------------------------------------------------------------------
+\section{Conclusion and Future Work}  % ~0.5 page
+\todo{Answer to the research question; limitations (random injection only, VAE on features only, untuned VGAE, \dots); future work.}
+
+\section*{AI Use Acknowledgment}
+\todo{Required by the syllabus: which tool, how it was used. Written by us; must be accurate.}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
