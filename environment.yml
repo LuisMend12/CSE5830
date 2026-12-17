@@ -13,3 +13,5 @@ dependencies:
       - scikit-learn
       - pandas
       - matplotlib
+      - hyperopt          # tuning (scripts/harness)
+      - ogb               # ogbn-arxiv (scripts/harness)

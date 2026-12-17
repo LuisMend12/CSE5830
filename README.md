@@ -102,7 +102,7 @@ cd presentation && pdflatex final_slides
 
 ## Results
 
-The results, figures and their discussion are in the [report](report/report.pdf) and the [slides](presentation/final_slides.pdf). Every table and figure there names the script in [scripts/harness/](scripts/harness/) that produced it.
+The results, figures and their discussion are in the [report](report/report.pdf) and the [slides](presentation/final_slides.pdf). [scripts/harness/README.md](scripts/harness/README.md) lists which script produced each table and figure.
 
 ## Changes from the original proposal
 

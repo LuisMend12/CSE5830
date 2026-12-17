@@ -136,7 +136,7 @@ def encode_nodes(model: nn.Module, x: torch.Tensor,
     """Return (mu, logstd) for all nodes, without sampling. Used for KL / active units."""
     model.eval()
     with torch.no_grad():
-        mu, logstd = model.encode(x, edge_index)
+        mu, logstd = model.encoder(x, edge_index)
     return mu, logstd
 
 def edge_scores(model: nn.Module, x: torch.Tensor, edge_index: torch.Tensor) -> torch.Tensor:

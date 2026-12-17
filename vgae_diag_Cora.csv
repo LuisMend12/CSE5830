@@ -1,0 +1,2 @@
+dataset,seed,rate,tau,epsilon,global_auc,per_node_auc,auc_nodes,weights_sum_max_err,neff_over_deg,injected_weight,injected_share,kl_per_node,active_units,info_recon_loss,info_kl,info_epochs,info_heldout_auc,info_heldout_ap
+Cora,1,0.4,0.5,0.1,0.8605527462295786,0.8227340742887274,2132,1.7136335372924805e-07,0.987374694042542,0.29419902851536855,0.3191708729614455,41.7347297668457,16,0.8965108394622803,0.015532237477600574,200.0,0.7632343328853343,0.7979219857431843
