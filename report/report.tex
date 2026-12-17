@@ -35,7 +35,7 @@
 \todo{VAE~\cite{kingma2014vae}, $\beta$-VAE~\cite{higgins2017beta}, VGAE~\cite{kipf2016vgae}, message passing~\cite{gilmer2017mpnn}, link-prediction scores~\cite{adamic2003friends,libennowell2007link}, DropEdge~\cite{rong2020dropedge}. One or two sentences each on how we differ.}
 
 % ---------------------------------------------------------------------------
-\section{Method}  % ~1.25 pages (30%: soundness and originality)
+\section{Methods}  % ~1.25 pages (30%: soundness and originality)
 \todo{Overview of the pipeline (VAE $\to$ scores $\to$ weights $\to$ weighted GCN). Intuition: why it might beat a standard GCN.}
 
 \subsection{Probabilistic model}
@@ -66,7 +66,7 @@ h_v^{(l+1)} = W_{\text{self}}\,h_v^{(l)} + W_{\text{nbr}}\sum_{u\in\mathcal{N}(v
 \todo{Uniform control, Adamic--Adar and raw-feature cosine scores (same layer, different $s(v,u)$); the VGAE as a structure-aware score.}
 
 % ---------------------------------------------------------------------------
-\section{Experiments and Results}  % ~1.5 pages (30%: correctness, completeness, difficulty)
+\section{Results}  % ~1.5 pages (30%: correctness, completeness, difficulty)
 \todo{Research questions the experiments answer (e.g.\ RQ1 robustness vs standard GCN, RQ2 does VAE weighting beat uniform, RQ3 do the scores separate injected edges, RQ4 sensitivity to $\tau$/$\epsilon$).}
 
 \subsection{Setup}
@@ -134,12 +134,12 @@ h_v^{(l+1)} = W_{\text{self}}\,h_v^{(l)} + W_{\text{nbr}}\sum_{u\in\mathcal{N}(v
 \todo{What Fig.~\ref{fig:ablation} shows.}
 
 % ---------------------------------------------------------------------------
-\section{Analysis}  % ~0.75 page (20%: empirical and theoretical analysis)
+\subsection{Analysis}  % ~0.75 page (20%: empirical and theoretical analysis)
 \todo{Where the advantage comes from: layer (uniform $-$ standard) vs weighting (VAE $-$ uniform). Our explanation for why the gap grows with injection, and which part is tested vs hypothesis.}
 \todo{Why VAE weighting helps only where the embedding separates edges and the weights become non-uniform (Fig.~\ref{fig:neff}).}
 
 % ---------------------------------------------------------------------------
-\section{Conclusion and Future Work}  % ~0.5 page
+\section{Conclusion}  % ~0.5 page
 \todo{Answer to the research question; limitations (random injection only, VAE on features only, untuned VGAE, \dots); future work.}
 
 \section*{AI Use Acknowledgment}
